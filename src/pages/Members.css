@@ -62,6 +62,56 @@
   letter-spacing: 0.1em;
 }
 
+.members-generations {
+  max-width: 1280px;
+  display: flex;
+  gap: 10px;
+  margin: 0 auto 24px;
+}
+
+.members-generations button {
+  min-width: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(167, 139, 250, 0.24);
+  border-radius: 12px;
+  background: rgba(21, 27, 57, 0.78);
+  color: #aab4ca;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.members-generations button span {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.members-generations button strong {
+  min-width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.12);
+  color: #c4b5fd;
+  font-size: 12px;
+}
+
+.members-generations button.active {
+  border-color: #8b5cf6;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.38), rgba(30, 41, 59, 0.9));
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(76, 29, 149, 0.18);
+}
+
+.members-generations button.active strong {
+  background: #8b5cf6;
+  color: #fff;
+}
+
 .members-state {
   min-height: 300px;
   display: flex;
@@ -99,14 +149,19 @@
 
 .members-container {
   max-width: 1160px;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
   gap: 15px;
   margin: 0 auto;
 }
 
 .member-card {
   min-width: 0;
+  flex: 0 0 calc((100% - 60px) / 5);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid rgba(139, 92, 246, 0.56);
   border-radius: 17px;
@@ -211,6 +266,9 @@
 }
 
 .member-card-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   padding: 12px 13px 0;
 }
 
@@ -282,7 +340,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-top: 12px;
+  margin-top: auto;
   border-top: 1px solid rgba(148, 163, 184, 0.18);
   color: #cbd5e1;
   font-size: 12px;
@@ -295,7 +353,7 @@
 }
 
 .members-empty {
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
   min-height: 250px;
   display: flex;
   flex-direction: column;
@@ -327,23 +385,27 @@
 }
 
 @media (max-width: 1050px) {
-  .members-container { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .member-card { flex-basis: calc((100% - 45px) / 4); }
 }
 
 @media (max-width: 900px) {
-  .members-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .member-card { flex-basis: calc((100% - 30px) / 3); }
 }
 
 @media (max-width: 760px) {
   .members-page { padding: 56px 5% 68px; }
-  .members-container { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .members-container { gap: 13px; }
+  .member-card { flex-basis: calc((100% - 13px) / 2); }
   .member-card-art { height: 165px; }
+  .members-generations { display: grid; grid-template-columns: 1fr 1fr; }
+  .members-generations button { min-width: 0; }
 }
 
 @media (max-width: 480px) {
   .members-heading { align-items: flex-start; }
   .members-count { min-width: auto; }
   .members-count strong { font-size: 22px; }
-  .members-container { grid-template-columns: 1fr; max-width: 360px; }
+  .members-container { max-width: 360px; }
+  .member-card { flex-basis: 100%; }
   .member-card-art { height: 205px; }
 }

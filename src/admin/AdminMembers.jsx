@@ -2,20 +2,41 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SUPABASE_CONFIG_ERROR, supabase } from "../services/supabase";
+import { isGenerationSchemaMissing } from "../services/memberGenerations";
 import "./AdminMembers.css";
+
+function getMemberSaveError(error) {
+  const message = error?.message || "";
+  if (
+    error?.code === "42703" ||
+    (
+      /generation/i.test(message) &&
+      /column/i.test(message) &&
+      /(does not exist|not found|could not find|schema cache)/i.test(message)
+    )
+  ) {
+    return "The members table is missing the generation column. Run src/supabase/member-generations.sql in your Supabase SQL Editor, then try again.";
+  }
+
+  return error?.message || "Unable to save member.";
+}
 
 function AdminMembers() {
   const navigate = useNavigate();
 
   const [members, setMembers] = useState([]);
+  const [generations, setGenerations] = useState([2026, 2027]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [generationSchemaMissing, setGenerationSchemaMissing] = useState(false);
+  const [defaultGeneration, setDefaultGeneration] = useState(2027);
 
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [email, setEmail] = useState("");
   const [bio, setBio] = useState("");
+  const [generation, setGeneration] = useState("2027");
   const [photoPath, setPhotoPath] = useState("");
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState("");
@@ -24,6 +45,7 @@ function AdminMembers() {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [generationFilter, setGenerationFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
   const [showMemberForm, setShowMemberForm] = useState(false);
   const [viewMode, setViewMode] = useState("list");
@@ -32,14 +54,47 @@ function AdminMembers() {
 
   const fetchMembers = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from("members")
-        .select("*")
-        .order("id", { ascending: true });
+      const [memberResult, generationResult, settingsResult] = await Promise.all([
+        supabase
+          .from("members")
+          .select("*")
+          .order("id", { ascending: true }),
+        supabase
+          .from("member_generations")
+          .select("generation")
+          .order("generation", { ascending: false }),
+        supabase
+          .from("member_generation_settings")
+          .select("default_generation")
+          .eq("id", 1)
+          .maybeSingle(),
+      ]);
 
-      if (error) throw error;
+      if (memberResult.error) throw memberResult.error;
+      if (generationResult.error && !isGenerationSchemaMissing(generationResult.error)) {
+        throw generationResult.error;
+      }
+      if (settingsResult.error && !isGenerationSchemaMissing(settingsResult.error)) {
+        throw settingsResult.error;
+      }
 
-      setMembers(data || []);
+      const loadedMembers = memberResult.data || [];
+      const years = new Set([2026, 2027]);
+      (generationResult.data || []).forEach(({ generation: year }) => {
+        if (Number.isInteger(Number(year))) years.add(Number(year));
+      });
+      loadedMembers.forEach((member) => {
+        const year = Number(member.generation || (
+          member.created_at ? new Date(member.created_at).getUTCFullYear() : 0
+        ));
+        if (Number.isInteger(year) && year >= 2000 && year <= 9999) years.add(year);
+      });
+
+      setMembers(loadedMembers);
+      setGenerations([...years].sort((first, second) => second - first));
+      const loadedDefault = Number(settingsResult.data?.default_generation) || 2027;
+      setDefaultGeneration(loadedDefault);
+      setGenerationSchemaMissing(Boolean(generationResult.error || settingsResult.error));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -99,6 +154,7 @@ function AdminMembers() {
     setRole("");
     setEmail("");
     setBio("");
+    setGeneration(String(defaultGeneration));
     setPhotoPath("");
     setPhotoFile(null);
     setPhotoPreview("");
@@ -138,6 +194,7 @@ function AdminMembers() {
       role: role.trim(),
       email: email.trim() || null,
       bio: bio.trim(),
+      generation: Number(generation),
       photo_path: photoPath || null,
     };
     let uploadedPhotoPath = "";
@@ -190,18 +247,19 @@ function AdminMembers() {
       setCurrentPage(1);
       await fetchMembers();
     } catch (err) {
+      const errorMessage = getMemberSaveError(err);
       if (uploadedPhotoPath) {
         const { error: cleanupError } = await supabase.storage
           .from("member-photos")
           .remove([uploadedPhotoPath]);
         if (cleanupError) {
           console.error("Could not clean up uploaded member photo:", cleanupError.message);
-          setError(`${err.message} The uploaded photo also could not be removed.`);
+          setError(`${errorMessage} The uploaded photo also could not be removed.`);
         } else {
-          setError(err.message);
+          setError(errorMessage);
         }
       } else {
-        setError(err.message);
+        setError(errorMessage);
       }
     } finally {
       setSaving(false);
@@ -214,6 +272,7 @@ function AdminMembers() {
     setRole(member.role);
     setEmail(member.email || "");
     setBio(member.bio || "");
+    setGeneration(String(member.generation || 2027));
     setPhotoPath(member.photo_path || "");
     setPhotoFile(null);
     setPhotoPreview(
@@ -279,8 +338,13 @@ function AdminMembers() {
     const memberStatus = member.status || "Active";
     const matchesStatus =
       statusFilter === "All" || memberStatus === statusFilter;
+    const memberGeneration = String(member.generation || (
+      member.created_at ? new Date(member.created_at).getUTCFullYear() : ""
+    ));
+    const matchesGeneration =
+      generationFilter === "All" || memberGeneration === generationFilter;
 
-    return matchesSearch && matchesRole && matchesStatus;
+    return matchesSearch && matchesRole && matchesStatus && matchesGeneration;
   });
 
   const totalPages = Math.ceil(
@@ -345,6 +409,13 @@ function AdminMembers() {
         </header>
 
         {error && <p className="members-error">{error}</p>}
+        {generationSchemaMissing && (
+          <p className="members-schema-warning" role="status">
+            Run src/supabase/member-generations.sql for initial setup, or
+            src/supabase/member-generation-settings.sql if generation setup
+            already exists.
+          </p>
+        )}
 
         <section className="members-stat-grid">
           <article className="members-stat-card">
@@ -355,14 +426,21 @@ function AdminMembers() {
             <span className="members-stat-icon blue">▱</span>
             <div><p>Students</p><strong>{members.filter((member) => /student/i.test(member.role || "")).length}</strong></div>
           </article>
-          <article className="members-stat-card">
-            <span className="members-stat-icon orange">★</span>
-            <div><p>Core Team</p><strong>{members.filter((member) => /core/i.test(member.role || "")).length}</strong></div>
-          </article>
-          <article className="members-stat-card">
-            <span className="members-stat-icon violet">♟</span>
-            <div><p>Advisors</p><strong>{members.filter((member) => /advisor/i.test(member.role || "")).length}</strong></div>
-          </article>
+          {generations.map((year, index) => (
+            <article className="members-stat-card" key={year}>
+              <span className={`members-stat-icon ${index % 2 ? "violet" : "orange"}`}>
+                {String(year).slice(-2)}
+              </span>
+              <div>
+                <p>Generation {year}</p>
+                <strong>
+                  {members.filter((member) => Number(member.generation || (
+                    member.created_at ? new Date(member.created_at).getUTCFullYear() : 0
+                  )) === year).length}
+                </strong>
+              </div>
+            </article>
+          ))}
         </section>
 
         <div className="members-toolbar">
@@ -398,6 +476,19 @@ function AdminMembers() {
               <option value="All">All Status</option>
               <option value="Active">Active</option>
               <option value="Pending">Pending</option>
+            </select>
+            <select
+              value={generationFilter}
+              onChange={(e) => {
+                setGenerationFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              aria-label="Filter by generation"
+            >
+              <option value="All">All Generations</option>
+              {generations.map((year) => (
+                <option key={year} value={String(year)}>Generation {year}</option>
+              ))}
             </select>
             <div className="members-view-toggle">
               <button
@@ -440,6 +531,7 @@ function AdminMembers() {
                 <span>#</span>
                 <span>Member</span>
                 <span>Role</span>
+                <span>Generation</span>
                 <span>Joined Date</span>
                 <span>Status</span>
                 <span>Actions</span>
@@ -495,6 +587,9 @@ function AdminMembers() {
                     </div>
                     <span className={`member-role role-${(member.role || "").toLowerCase().replace(/\s+/g, "-")}`}>
                       {member.role}
+                    </span>
+                    <span className="member-generation">
+                      Generation {member.generation || "2026"}
                     </span>
                     <span className="member-date">{joinedDate}</span>
                     <span className={`member-status ${status === "Pending" ? "pending" : "active"}`}>
@@ -608,6 +703,21 @@ function AdminMembers() {
                     />
                   </label>
                 </div>
+
+                <label>
+                  <span>Generation</span>
+                  <select
+                    value={generation}
+                    onChange={(e) => setGeneration(e.target.value)}
+                    required
+                  >
+                    {generations.map((year) => (
+                      <option key={year} value={String(year)}>
+                        Generation {year}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
                 <label>
                   <span>Email</span>

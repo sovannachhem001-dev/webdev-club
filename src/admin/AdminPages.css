@@ -622,8 +622,8 @@
 
 .admin-dashboard-layout .members-table-head,
 .admin-dashboard-layout .member-item {
-  min-width: 790px;
-  grid-template-columns: 34px minmax(230px, 1.7fr) minmax(130px, 1fr) minmax(125px, 1fr) 100px 84px;
+  min-width: 920px;
+  grid-template-columns: 34px minmax(180px, 1.45fr) minmax(110px, 0.9fr) minmax(120px, 0.9fr) minmax(120px, 1fr) 90px 84px;
   column-gap: 12px;
 }
 

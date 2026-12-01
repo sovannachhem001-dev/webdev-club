@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { SUPABASE_CONFIG_ERROR, supabase } from "../services/supabase";
+import { isGenerationSchemaMissing } from "../services/memberGenerations";
 import "./Members.css";
 
 const localMemberPhotos = import.meta.glob(
@@ -77,23 +78,73 @@ function MemberCard({ member }) {
 
 function Members() {
   const [members, setMembers] = useState([]);
+  const [generation, setGeneration] = useState("2027");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [generations, setGenerations] = useState(["2026", "2027"]);
 
   useEffect(() => {
     let active = true;
 
     const request = supabase
-      ? supabase
-        .from("members")
-        .select("*")
-        .order("created_at", { ascending: false })
+      ? Promise.all([
+          supabase
+            .from("members")
+            .select("*")
+            .order("created_at", { ascending: false }),
+          supabase
+            .from("member_generations")
+            .select("generation")
+            .order("generation", { ascending: false }),
+          supabase
+            .from("member_generation_settings")
+            .select("default_generation")
+            .eq("id", 1)
+            .maybeSingle(),
+        ])
       : Promise.reject(new Error(SUPABASE_CONFIG_ERROR));
 
     request
-      .then(({ data, error }) => {
-        if (error) throw error;
-        if (active) setMembers(data || []);
+      .then(([memberResult, generationResult, settingsResult]) => {
+        if (memberResult.error) throw memberResult.error;
+        if (generationResult.error && !isGenerationSchemaMissing(generationResult.error)) {
+          throw generationResult.error;
+        }
+        if (settingsResult.error && !isGenerationSchemaMissing(settingsResult.error)) {
+          throw settingsResult.error;
+        }
+
+        const loadedMembers = memberResult.data || [];
+        const years = new Set(["2026", "2027"]);
+        (generationResult.data || []).forEach(({ generation: year }) => {
+          years.add(String(year));
+        });
+        loadedMembers.forEach((member) => {
+          const year = member.generation || (
+            member.created_at
+              ? new Date(member.created_at).getUTCFullYear()
+              : ""
+          );
+          if (year) years.add(String(year));
+        });
+
+        if (active) {
+          const availableGenerations = [...years].sort(
+            (first, second) => Number(second) - Number(first)
+          );
+          const preferredGeneration = String(
+            settingsResult.data?.default_generation || "2027"
+          );
+          setMembers(loadedMembers);
+          setGenerations(availableGenerations);
+          setGeneration(
+            availableGenerations.includes(preferredGeneration)
+              ? preferredGeneration
+              : availableGenerations.includes("2027")
+                ? "2027"
+                : availableGenerations[0]
+          );
+        }
       })
       .catch((error) => {
         if (!active) return;
@@ -108,6 +159,16 @@ function Members() {
       active = false;
     };
   }, []);
+
+  const getGeneration = (member) =>
+    String(member.generation || (
+      member.created_at
+        ? new Date(member.created_at).getUTCFullYear()
+        : ""
+    ));
+  const visibleMembers = members.filter((member) =>
+    getGeneration(member) === generation
+  );
 
   if (loading) {
     return (
@@ -138,6 +199,25 @@ function Members() {
         )}
       </header>
 
+      <div className="members-generations" role="tablist" aria-label="Member generations">
+        {generations.map((year) => {
+          const count = members.filter((member) => getGeneration(member) === year).length;
+          return (
+            <button
+              key={year}
+              type="button"
+              role="tab"
+              aria-selected={generation === year}
+              className={generation === year ? "active" : ""}
+              onClick={() => setGeneration(year)}
+            >
+              <span>Generation {year}</span>
+              <strong>{count}</strong>
+            </button>
+          );
+        })}
+      </div>
+
       {error && (
         <p className="members-error" role="alert">
           Unable to load members: {error}
@@ -145,14 +225,14 @@ function Members() {
       )}
 
       <div className="members-container">
-        {members.length === 0 ? (
+        {visibleMembers.length === 0 ? (
           <div className="members-empty">
             <span aria-hidden="true">&lt;/&gt;</span>
-            <h2>No members yet</h2>
-            <p>Club member profiles will appear here once they are added.</p>
+            <h2>No Generation {generation} members yet</h2>
+            <p>Members assigned to Generation {generation} will appear here.</p>
           </div>
         ) : (
-          members.map((member) => (
+          visibleMembers.map((member) => (
             <MemberCard member={member} key={member.id} />
           ))
         )}

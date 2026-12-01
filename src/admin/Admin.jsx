@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SUPABASE_CONFIG_ERROR, supabase } from "../services/supabase";
+import { isGenerationSchemaMissing } from "../services/memberGenerations";
 import "./Admin.css";
 
 function Admin() {
   const [dashboard, setDashboard] = useState(null);
+  const [generations, setGenerations] = useState([]);
+  const [defaultGeneration, setDefaultGeneration] = useState(2027);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [generationSchemaMissing, setGenerationSchemaMissing] = useState(false);
+  const [showGenerationForm, setShowGenerationForm] = useState(false);
+  const [generationValue, setGenerationValue] = useState("");
+  const [editingGeneration, setEditingGeneration] = useState(null);
+  const [generationError, setGenerationError] = useState("");
+  const [savingGeneration, setSavingGeneration] = useState(false);
+  const [deletingGeneration, setDeletingGeneration] = useState(null);
+  const [updatingDefaultGeneration, setUpdatingDefaultGeneration] = useState(null);
+  const [generationActionError, setGenerationActionError] = useState("");
   const navigate = useNavigate();
 
   const checkAdmin = useCallback(async () => {
@@ -39,8 +51,23 @@ function Admin() {
         return;
       }
 
-      const [memberResult, messageResult, galleryResult] = await Promise.all([
-        supabase.from("members").select("id, role, created_at"),
+      const [
+        initialMemberResult,
+        generationResult,
+        generationSettingsResult,
+        messageResult,
+        galleryResult,
+      ] = await Promise.all([
+        supabase.from("members").select("id, role, generation, created_at"),
+        supabase
+          .from("member_generations")
+          .select("generation")
+          .order("generation", { ascending: false }),
+        supabase
+          .from("member_generation_settings")
+          .select("default_generation")
+          .eq("id", 1)
+          .maybeSingle(),
         supabase
           .from("contact_messages")
           .select("id, name, email, message, created_at")
@@ -50,7 +77,31 @@ function Admin() {
           .list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } }),
       ]);
 
-      if (memberResult.error) throw memberResult.error;
+      let memberResult = initialMemberResult;
+      let missingGenerationSchema = false;
+      if (memberResult.error && isGenerationSchemaMissing(memberResult.error)) {
+        memberResult = await supabase
+          .from("members")
+          .select("id, role, created_at");
+        if (memberResult.error) throw memberResult.error;
+        missingGenerationSchema = true;
+      } else if (memberResult.error) {
+        throw memberResult.error;
+      }
+      if (generationResult.error) {
+        if (isGenerationSchemaMissing(generationResult.error)) {
+          missingGenerationSchema = true;
+        } else {
+          throw generationResult.error;
+        }
+      }
+      if (generationSettingsResult.error) {
+        if (isGenerationSchemaMissing(generationSettingsResult.error)) {
+          missingGenerationSchema = true;
+        } else {
+          throw generationSettingsResult.error;
+        }
+      }
       if (messageResult.error) throw messageResult.error;
       if (galleryResult.error) throw galleryResult.error;
 
@@ -106,9 +157,31 @@ function Admin() {
         count,
         color: roleColors[index],
       }));
+      const generationYears = new Set([2026, 2027]);
+      (generationResult.data || []).forEach(({ generation: year }) => {
+        const numericYear = Number(year);
+        if (Number.isInteger(numericYear)) generationYears.add(numericYear);
+      });
+      members.forEach((member) => {
+        const year = Number(member.generation || (
+          member.created_at ? new Date(member.created_at).getUTCFullYear() : 0
+        ));
+        if (Number.isInteger(year) && year >= 2000 && year <= 9999) {
+          generationYears.add(year);
+        }
+      });
+      const generationCounts = [...generationYears]
+        .sort((first, second) => second - first)
+        .map((year) => ({
+          year,
+          count: members.filter((member) => Number(member.generation || (
+            member.created_at ? new Date(member.created_at).getUTCFullYear() : 0
+          )) === year).length,
+        }));
 
       setDashboard({
         memberCount: members.length,
+        generationCounts,
         messageCount: messages.length,
         galleryCount: galleryImages.length,
         roles: roleBreakdown,
@@ -116,9 +189,15 @@ function Admin() {
         hasMemberJoinDates,
         recentMessages: messages.slice(0, 4),
       });
+      setGenerations(generationCounts.map(({ year }) => year));
+      setDefaultGeneration(
+        Number(generationSettingsResult.data?.default_generation) || 2027
+      );
+      setGenerationSchemaMissing(missingGenerationSchema);
       setError("");
     } catch (requestError) {
       setDashboard(null);
+      setGenerationSchemaMissing(false);
       setError(requestError.message || "Unable to load dashboard data.");
     } finally {
       setLoading(false);
@@ -128,6 +207,124 @@ function Admin() {
   useEffect(() => {
     Promise.resolve().then(checkAdmin);
   }, [checkAdmin]);
+
+  async function handleAddGeneration(event) {
+    event.preventDefault();
+    setGenerationError("");
+    const year = Number(generationValue);
+
+    if (!Number.isInteger(year) || year < 2000 || year > 9999) {
+      setGenerationError("Enter a valid generation year between 2000 and 9999.");
+      return;
+    }
+
+    if (year === editingGeneration) {
+      setShowGenerationForm(false);
+      setEditingGeneration(null);
+      return;
+    }
+
+    if (generations.includes(year)) {
+      setGenerationError(`Generation ${year} already exists.`);
+      return;
+    }
+
+    setSavingGeneration(true);
+    try {
+      if (editingGeneration !== null) {
+        const { error: renameError } = await supabase.rpc(
+          "rename_member_generation",
+          {
+            old_generation: editingGeneration,
+            new_generation: year,
+          }
+        );
+        if (renameError) throw renameError;
+      } else {
+        const { error: insertError } = await supabase
+          .from("member_generations")
+          .insert({ generation: year });
+        if (insertError) throw insertError;
+      }
+
+      setShowGenerationForm(false);
+      setGenerationValue("");
+      setEditingGeneration(null);
+      await checkAdmin();
+    } catch (requestError) {
+      setGenerationError(requestError.message || "Unable to save generation.");
+    } finally {
+      setSavingGeneration(false);
+    }
+  }
+
+  async function handleDeleteGeneration(year) {
+    const generation = dashboard?.generationCounts.find((item) => item.year === year);
+    if (
+      generationSchemaMissing ||
+      savingGeneration ||
+      updatingDefaultGeneration !== null ||
+      !generation ||
+      year === defaultGeneration ||
+      generation.count > 0
+    ) return;
+
+    const confirmed = window.confirm(
+      `Delete Generation ${year}? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setGenerationActionError("");
+    setDeletingGeneration(year);
+    try {
+      const { data, error: deleteError } = await supabase
+        .from("member_generations")
+        .delete()
+        .eq("generation", year)
+        .select("generation");
+      if (deleteError) throw deleteError;
+      if (!data?.length) {
+        throw new Error("Generation was not deleted. It may have members assigned.");
+      }
+
+      await checkAdmin();
+    } catch (requestError) {
+      setGenerationActionError(requestError.message || "Unable to delete generation.");
+    } finally {
+      setDeletingGeneration(null);
+    }
+  }
+
+  async function handleSetDefaultGeneration(year) {
+    if (generationSchemaMissing || year === defaultGeneration) return;
+
+    setGenerationActionError("");
+    setUpdatingDefaultGeneration(year);
+    try {
+      const { data, error: updateError } = await supabase
+        .from("member_generation_settings")
+        .update({ default_generation: year })
+        .eq("id", 1)
+        .select("id");
+      if (updateError) throw updateError;
+      if (!data?.length) {
+        throw new Error("Default generation was not updated. Check admin permissions.");
+      }
+
+      await checkAdmin();
+    } catch (requestError) {
+      setGenerationActionError(requestError.message || "Unable to set default generation.");
+    } finally {
+      setUpdatingDefaultGeneration(null);
+    }
+  }
+
+  function openGenerationEditor(year) {
+    setGenerationError("");
+    setEditingGeneration(year);
+    setGenerationValue(String(year));
+    setShowGenerationForm(true);
+  }
 
   if (loading) {
     return (
@@ -196,6 +393,18 @@ function Admin() {
           </div>
         )}
 
+        {generationSchemaMissing && (
+          <div className="admin-schema-warning" role="status">
+            <strong>Generation setup is incomplete.</strong>
+            <p>
+              Run <code>src/supabase/member-generation-settings.sql</code> in
+              the Supabase SQL Editor if generation setup already exists, or
+              run <code>src/supabase/member-generations.sql</code> for a new
+              setup. Generation controls are disabled until the SQL is applied.
+            </p>
+          </div>
+        )}
+
         <section className="admin-stats" aria-label="Club overview">
           <article className="admin-card">
             <span className="admin-stat-icon admin-stat-blue" aria-hidden="true">♟</span>
@@ -213,6 +422,97 @@ function Admin() {
             <span className="admin-stat-icon admin-stat-orange" aria-hidden="true">◆</span>
             <div><p>Member Roles</p><strong>{dashboard?.roles.length ?? "—"}</strong></div>
           </article>
+        </section>
+
+        <section className="admin-panel admin-generations-panel">
+          <div className="admin-panel-heading">
+            <div>
+              <h2><span className="admin-panel-icon" aria-hidden="true">♟</span> Member Generations</h2>
+              <p>Manage cohorts and see how many members belong to each year.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setGenerationError("");
+                setEditingGeneration(null);
+                setGenerationValue("");
+                setShowGenerationForm(true);
+              }}
+              disabled={generationSchemaMissing}
+            >
+              ＋ Add Generation
+            </button>
+          </div>
+          <p className="admin-generation-note">
+            Generation {defaultGeneration} is the public default. Generations
+            can be renamed, and only empty, non-default generations can be deleted.
+          </p>
+          {generationActionError && (
+            <p className="admin-generation-action-error" role="alert">
+              {generationActionError}
+            </p>
+          )}
+          <div className="admin-generation-list">
+            {(dashboard?.generationCounts || []).map(({ year, count }) => (
+              <article className="admin-generation-card" key={year}>
+                <div>
+                  <span>Generation {year}</span>
+                  <strong>{count} {count === 1 ? "Member" : "Members"}</strong>
+                </div>
+                <div className="admin-generation-actions">
+                  {year === defaultGeneration ? (
+                    <span className="admin-generation-default">Default</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="admin-generation-set-default"
+                      onClick={() => handleSetDefaultGeneration(year)}
+                      disabled={
+                        generationSchemaMissing ||
+                        updatingDefaultGeneration !== null ||
+                        deletingGeneration !== null ||
+                        savingGeneration
+                      }
+                    >
+                      {updatingDefaultGeneration === year ? "Saving..." : "Set default"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="admin-generation-edit"
+                    onClick={() => openGenerationEditor(year)}
+                    disabled={generationSchemaMissing || savingGeneration || deletingGeneration !== null}
+                    aria-label={`Edit Generation ${year}`}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-generation-delete"
+                    onClick={() => handleDeleteGeneration(year)}
+                    disabled={
+                      generationSchemaMissing ||
+                      year === defaultGeneration ||
+                      count > 0 ||
+                      deletingGeneration !== null ||
+                      updatingDefaultGeneration !== null ||
+                      savingGeneration
+                    }
+                    title={
+                      year === defaultGeneration
+                        ? "Set another default before deleting this generation"
+                        : count > 0
+                          ? "Move or delete its members before deleting this generation"
+                          : `Delete Generation ${year}`
+                    }
+                    aria-label={`Delete Generation ${year}`}
+                  >
+                    {deletingGeneration === year ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="admin-analytics-grid">
@@ -379,6 +679,81 @@ function Admin() {
             </div>
           </section>
         </section>
+
+        {showGenerationForm && (
+          <div
+            className="admin-generation-modal-overlay"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !savingGeneration) {
+                setShowGenerationForm(false);
+              }
+            }}
+          >
+            <section
+              className="admin-generation-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="generation-form-title"
+            >
+              <div className="admin-generation-modal-heading">
+                <div>
+                  <h2 id="generation-form-title">
+                    {editingGeneration === null ? "Add a generation" : "Edit generation"}
+                  </h2>
+                  <p>
+                    {editingGeneration === null
+                      ? "This year will be available on the Members page and member form."
+                      : "Changing the year also updates members assigned to this generation."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowGenerationForm(false);
+                    setEditingGeneration(null);
+                  }}
+                  disabled={savingGeneration}
+                  aria-label="Close generation form"
+                >
+                  ×
+                </button>
+              </div>
+              <form onSubmit={handleAddGeneration}>
+                <label htmlFor="generation-year">Generation year</label>
+                <input
+                  id="generation-year"
+                  type="number"
+                  min="2000"
+                  max="9999"
+                  step="1"
+                  placeholder="For example, 2028"
+                  value={generationValue}
+                  onChange={(event) => setGenerationValue(event.target.value)}
+                  required
+                />
+                {generationError && <p className="admin-generation-form-error" role="alert">{generationError}</p>}
+                <div className="admin-generation-form-actions">
+                  <button type="submit" disabled={savingGeneration}>
+                    {savingGeneration
+                      ? editingGeneration === null ? "Adding..." : "Saving..."
+                      : editingGeneration === null ? "Add Generation" : "Save Changes"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowGenerationForm(false);
+                      setEditingGeneration(null);
+                    }}
+                    disabled={savingGeneration}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        )}
       </main>
   );
 }
