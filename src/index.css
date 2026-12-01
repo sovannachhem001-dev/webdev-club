@@ -5,15 +5,216 @@
   box-sizing: border-box;
 }
 
+:root {
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --navy-950: #08111f;
+  --navy-900: #0f172a;
+  --navy-800: #172033;
+  --blue-600: #2563eb;
+  --cyan-500: #0ea5e9;
+  --cyan-400: #38bdf8;
+  --slate-700: #334155;
+  --slate-600: #475569;
+  --slate-500: #64748b;
+  --slate-300: #cbd5e1;
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+  --slate-50: #f8fafc;
+  --white: #ffffff;
+  --shadow: 0 18px 45px rgba(15, 23, 42, 0.09);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  font-family: Arial, sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
+  min-width: 320px;
+  background: #090b1d;
+  color: #f8fafc;
   padding-top: 80px;
+  line-height: 1.5;
+}
+
+.public-site {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background: #090b1d;
+  color: #f8fafc;
+}
+
+.site-cosmic-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #080b1b;
+  background-image:
+    radial-gradient(1px 1px at 18px 26px, rgba(255, 255, 255, 0.82) 99%, transparent),
+    radial-gradient(1px 1px at 96px 118px, rgba(207, 190, 255, 0.72) 99%, transparent),
+    radial-gradient(1.5px 1.5px at 148px 62px, rgba(255, 255, 255, 0.88) 99%, transparent),
+    radial-gradient(1px 1px at 42px 156px, rgba(186, 198, 255, 0.72) 99%, transparent),
+    radial-gradient(1px 1px at 172px 202px, rgba(255, 255, 255, 0.78) 99%, transparent),
+    radial-gradient(1.5px 1.5px at 86px 48px, rgba(220, 202, 255, 0.86) 99%, transparent),
+    radial-gradient(1px 1px at 214px 144px, rgba(255, 255, 255, 0.74) 99%, transparent),
+    radial-gradient(1px 1px at 128px 232px, rgba(180, 193, 255, 0.7) 99%, transparent),
+    radial-gradient(ellipse at center, #101027 0%, #090b1b 100%);
+  background-size:
+    180px 180px,
+    250px 250px,
+    320px 320px,
+    210px 260px,
+    360px 290px,
+    290px 370px,
+    430px 340px,
+    510px 430px,
+    100% 100%;
+}
+
+.site-cosmic-background::before,
+.site-cosmic-background::after {
+  position: absolute;
+  inset: -25%;
+  content: "";
+  pointer-events: none;
+}
+
+.site-cosmic-background::before {
+  opacity: 0.86;
+  background:
+    radial-gradient(ellipse at 34% 42%, rgba(111, 58, 194, 0.34), transparent 38%),
+    radial-gradient(ellipse at 76% 34%, rgba(57, 78, 167, 0.24), transparent 36%),
+    radial-gradient(ellipse at 58% 82%, rgba(118, 54, 166, 0.2), transparent 42%);
+  filter: blur(30px);
+  animation: cosmic-nebula-drift 30s ease-in-out infinite alternate;
+}
+
+.site-cosmic-background::after {
+  inset: 0;
+  opacity: 0.68;
+  background:
+    radial-gradient(1.5px 1.5px at 52px 72px, rgba(255, 255, 255, 0.96) 99%, transparent),
+    radial-gradient(2px 2px at 192px 166px, rgba(225, 210, 255, 0.9) 99%, transparent),
+    radial-gradient(1.5px 1.5px at 278px 48px, rgba(211, 221, 255, 0.88) 99%, transparent),
+    radial-gradient(2px 2px at 108px 248px, rgba(255, 255, 255, 0.92) 99%, transparent);
+  background-size: 300px 300px, 430px 430px, 520px 360px, 390px 480px;
+  animation:
+    cosmic-star-drift 100s linear infinite alternate,
+    cosmic-star-twinkle 6s ease-in-out infinite alternate;
+}
+
+.site-cosmic-background > span {
+  position: absolute;
+  top: var(--meteor-top, 15%);
+  left: -18%;
+  width: var(--meteor-length, 120px);
+  height: 1px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgba(196, 181, 253, 0.35), #fff 96%);
+  filter: drop-shadow(0 0 4px rgba(167, 139, 250, 0.72));
+  opacity: 0;
+  transform: rotate(-28deg);
+  animation: cosmic-shooting-star 16s linear infinite;
+}
+
+.site-cosmic-background > span:nth-child(1) { --meteor-top: 20%; --meteor-length: 115px; animation-delay: -2s; }
+.site-cosmic-background > span:nth-child(2) { --meteor-top: 58%; --meteor-length: 145px; animation-delay: -9s; }
+.site-cosmic-background > span:nth-child(3) { --meteor-top: 78%; --meteor-length: 95px; animation-delay: -14s; }
+
+.public-site > .site-route-content,
+.public-site > .footer {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes cosmic-nebula-drift {
+  from { transform: translate3d(-2%, 1%, 0) scale(1); }
+  to { transform: translate3d(2%, -1%, 0) scale(1.06); }
+}
+
+@keyframes cosmic-star-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(35px, 20px, 0); }
+}
+
+@keyframes cosmic-star-twinkle {
+  from { opacity: 0.38; }
+  to { opacity: 0.92; }
+}
+
+@keyframes cosmic-shooting-star {
+  0%, 10% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-28deg); }
+  13% { opacity: 0.8; }
+  26% { opacity: 0; transform: translate3d(135vw, 48vh, 0) rotate(-28deg); }
+  100% { opacity: 0; transform: translate3d(135vw, 48vh, 0) rotate(-28deg); }
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+input,
+textarea,
+select {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.site-route-content {
+  animation: site-route-enter 280ms ease-out both;
+}
+
+@keyframes site-route-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid rgba(56, 189, 248, 0.62);
+  outline-offset: 3px;
 }
 
 a {
   text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+}
+
+::selection {
+  background: #bae6fd;
+  color: var(--navy-950);
 }
 
 @media (max-width: 900px) {
@@ -36,5 +237,26 @@ a {
 
   .nav-links {
     justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .site-cosmic-background::before,
+  .site-cosmic-background::after,
+  .site-cosmic-background > span {
+    animation: none;
+  }
+
+  .site-cosmic-background > span {
+    display: none;
   }
 }

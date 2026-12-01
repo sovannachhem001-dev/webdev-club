@@ -1,12 +1,17 @@
 
 import { NavLink, useNavigate } from "react-router-dom";
-import { supabase } from "../services/supabase";
+import { SUPABASE_CONFIG_ERROR, supabase } from "../services/supabase";
 import "./AdminSidebar.css";
 
 function AdminSidebar() {
   const navigate = useNavigate();
 
   async function handleLogout() {
+    if (!supabase) {
+      alert(SUPABASE_CONFIG_ERROR);
+      return;
+    }
+
     const { error } = await supabase.auth.signOut();
 
     if (error) {
@@ -20,8 +25,11 @@ function AdminSidebar() {
   return (
     <aside className="admin-sidebar">
       <div className="sidebar-logo">
-        <h2>WebDev Club</h2>
-        <p>Admin Panel</p>
+        <span className="sidebar-logo-mark" aria-hidden="true">&lt;/&gt;</span>
+        <div>
+          <h2>WebDev Club</h2>
+          <p>Admin Dashboard</p>
+        </div>
       </div>
 
       <nav className="sidebar-nav">

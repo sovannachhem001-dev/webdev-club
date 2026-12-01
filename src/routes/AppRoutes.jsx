@@ -11,6 +11,7 @@ import Contact from "../pages/Contact";
 import Login from "../pages/Login";
 
 import Admin from "../admin/Admin";
+import AdminLayout from "../admin/AdminLayout";
 import GalleryAdmin from "../admin/GalleryAdmin";
 import AdminMessages from "../admin/AdminMessages";
 import AdminMembers from "../admin/AdminMembers";
@@ -65,23 +66,15 @@ function AppRoutes() {
       />
 
       {/* Login */}
-      <Route
-        path="/login"
-        element={
-          <MainLayout>
-            <Login />
-          </MainLayout>
-        }
-      />
+      <Route path="/login" element={<Login />} />
 
       {/* Admin Pages - No Public Navbar */}
-      <Route path="/admin" element={<Admin />} />
-
-      <Route path="/admin/gallery" element={<GalleryAdmin />} />
-
-      <Route path="/admin/messages" element={<AdminMessages />} />
-      
-      <Route path="/admin/members" element={<AdminMembers />} />
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<Admin />} />
+        <Route path="gallery" element={<GalleryAdmin />} />
+        <Route path="messages" element={<AdminMessages />} />
+        <Route path="members" element={<AdminMembers />} />
+      </Route>
     </Routes>
   );
 }

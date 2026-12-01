@@ -1,4 +1,6 @@
 
+import { Link } from "react-router-dom";
+import PhotoSlideshow from "../components/PhotoSlideshow";
 import "./Home.css";
 
 function Home() {
@@ -7,27 +9,31 @@ function Home() {
 
       {/* Hero Section */}
       <section className="hero">
+        <PhotoSlideshow />
         <div className="hero-content">
-
           <h1>
-            Welcome to <span>WebDev Club</span>
+            WebDev <span>Club</span>
           </h1>
 
-          <p>
-            A community of passionate developers.
-            Learn new skills, build amazing projects,
-            and grow together with us.
+          <p className="hero-tagline">Learn <span>•</span> Build <span>•</span> Share <span>•</span> Grow</p>
+          <p className="hero-description">
+            A student club for web development, technology, and innovation.
           </p>
 
-          <a href="/contact" className="hero-btn">
-            Join Our Club
-          </a>
-
+          <div className="hero-actions">
+            {/* <a href="#activities" className="hero-btn">
+              Explore Activities
+            </a> */}
+            <Link to="/contact" className="hero-btn hero-btn-secondary">
+              Join Us
+            </Link>
+          </div>
         </div>
       </section>
 
       {/* About Section */}
-      <section className="section">
+      <section className="section" id="activities">
+        <span className="section-eyebrow">Why join us</span>
         <h2>About Our Club</h2>
 
         <p>
@@ -35,6 +41,24 @@ function Home() {
           learn web development, share knowledge,
           collaborate, and create real-world projects.
         </p>
+
+        <div className="club-values">
+          <div>
+            <span>01</span>
+            <h3>Practical Learning</h3>
+            <p>Learn through hands-on sessions, challenges, and guided projects.</p>
+          </div>
+          <div>
+            <span>02</span>
+            <h3>Team Collaboration</h3>
+            <p>Work with peers, exchange ideas, and experience real development workflows.</p>
+          </div>
+          <div>
+            <span>03</span>
+            <h3>Career Growth</h3>
+            <p>Build confidence and a portfolio that demonstrates what you can create.</p>
+          </div>
+        </div>
       </section>
 
       {/* Activities Section */}

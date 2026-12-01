@@ -1,41 +1,27 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../services/supabase";
-import AdminSidebar from "./AdminSidebar";
+import { SUPABASE_CONFIG_ERROR, supabase } from "../services/supabase";
 import "./Admin.css";
 
 function Admin() {
-  const [members, setMembers] = useState([]);
-  const [messages, setMessages] = useState([]);
+  const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [email, setEmail] = useState("");
-  const [bio, setBio] = useState("");
-  const [editingId, setEditingId] = useState(null);
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [roleFilter, setRoleFilter] = useState("All");
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const membersPerPage = 5;
   const navigate = useNavigate();
 
-  useEffect(() => {
-    checkAdmin();
-  }, []);
+  const checkAdmin = useCallback(async () => {
+    if (!supabase) {
+      setError(SUPABASE_CONFIG_ERROR);
+      setLoading(false);
+      return;
+    }
 
-  async function checkAdmin() {
     try {
-      const { data, error } = await supabase.auth.getSession();
-      if (error) throw error;
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
 
-      const user = data.session?.user;
-
+      const user = sessionData.session?.user;
       if (!user) {
         navigate("/login", { replace: true });
         return;
@@ -46,7 +32,6 @@ function Admin() {
         .select("user_id")
         .eq("user_id", user.id)
         .maybeSingle();
-
       if (adminError) throw adminError;
 
       if (!admin) {
@@ -54,395 +39,347 @@ function Admin() {
         return;
       }
 
-      await fetchAdminData();
-    } catch (err) {
-      setError(err.message);
-      setLoading(false);
-    }
-  }
-
-  async function fetchAdminData() {
-    try {
-      const [memberResult, messageResult] = await Promise.all([
-        supabase
-          .from("members")
-          .select("*")
-          .order("id", { ascending: true }),
-
+      const [memberResult, messageResult, galleryResult] = await Promise.all([
+        supabase.from("members").select("id, role, created_at"),
         supabase
           .from("contact_messages")
-          .select("*")
+          .select("id, name, email, message, created_at")
           .order("created_at", { ascending: false }),
+        supabase.storage
+          .from("gallery")
+          .list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } }),
       ]);
 
       if (memberResult.error) throw memberResult.error;
       if (messageResult.error) throw messageResult.error;
+      if (galleryResult.error) throw galleryResult.error;
 
-      const updatedMembers = memberResult.data || [];
-
-      setMembers(updatedMembers);
-      setMessages(messageResult.data || []);
-
-      const filteredCount = updatedMembers.filter((member) => {
-        const search = searchTerm.trim().toLowerCase();
-
-        const matchesSearch =
-          (member.name || "").toLowerCase().includes(search) ||
-          (member.email || "").toLowerCase().includes(search);
-
-        const matchesRole =
-          roleFilter === "All" || member.role === roleFilter;
-
-        return matchesSearch && matchesRole;
-      }).length;
-
-      const lastPage = Math.max(
-        1,
-        Math.ceil(filteredCount / membersPerPage)
+      const members = memberResult.data || [];
+      const messages = messageResult.data || [];
+      const galleryImages = (galleryResult.data || []).filter(
+        (item) =>
+          item.name &&
+          item.name !== ".emptyFolderPlaceholder" &&
+          /\.(jpg|jpeg|png|gif|webp|avif)$/i.test(item.name)
       );
+      const monthCounts = new Map();
+      const hasMemberJoinDates = members.some((member) => {
+        return member.created_at && !Number.isNaN(new Date(member.created_at).getTime());
+      });
+      members.forEach((member) => {
+        if (!member.created_at) return;
+        const joinedAt = new Date(member.created_at);
+        if (Number.isNaN(joinedAt.getTime())) return;
+        const key = `${joinedAt.getUTCFullYear()}-${String(joinedAt.getUTCMonth() + 1).padStart(2, "0")}`;
+        monthCounts.set(key, (monthCounts.get(key) || 0) + 1);
+      });
+      const memberGrowth = Array.from({ length: 7 }, (_, index) => {
+        const month = new Date(
+          Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 6 + index, 1)
+        );
+        const key = `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`;
 
-      setCurrentPage((page) => Math.min(page, lastPage));
-    } catch (err) {
-      setError(err.message);
+        return {
+          key,
+          label: new Intl.DateTimeFormat("en-US", {
+            month: "short",
+            timeZone: "UTC",
+          }).format(month),
+          count: monthCounts.get(key) || 0,
+        };
+      });
+      const roleColors = ["#a855f7", "#3b82f6", "#06b6d4", "#f59e0b"];
+      const roleCounts = [...members.reduce((counts, member) => {
+        const role = member.role?.trim() || "Member";
+        counts.set(role, (counts.get(role) || 0) + 1);
+        return counts;
+      }, new Map())]
+        .sort((first, second) => second[1] - first[1]);
+      const visibleRoleCounts = roleCounts.length > 4
+        ? [
+            ...roleCounts.slice(0, 3),
+            ["Other", roleCounts.slice(3).reduce((total, role) => total + role[1], 0)],
+          ]
+        : roleCounts;
+      const roleBreakdown = visibleRoleCounts.map(([name, count], index) => ({
+        name,
+        count,
+        color: roleColors[index],
+      }));
+
+      setDashboard({
+        memberCount: members.length,
+        messageCount: messages.length,
+        galleryCount: galleryImages.length,
+        roles: roleBreakdown,
+        memberGrowth,
+        hasMemberJoinDates,
+        recentMessages: messages.slice(0, 4),
+      });
+      setError("");
+    } catch (requestError) {
+      setDashboard(null);
+      setError(requestError.message || "Unable to load dashboard data.");
     } finally {
       setLoading(false);
     }
-  }
+  }, [navigate]);
 
-  function clearForm() {
-    setName("");
-    setRole("");
-    setEmail("");
-    setBio("");
-    setEditingId(null);
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setSaving(true);
-    setError("");
-
-    const memberData = {
-      name: name.trim(),
-      role: role.trim(),
-      email: email.trim() || null,
-      bio: bio.trim(),
-    };
-
-    try {
-      let result;
-
-      if (editingId !== null) {
-        result = await supabase
-          .from("members")
-          .update(memberData)
-          .eq("id", editingId);
-      } else {
-        result = await supabase
-          .from("members")
-          .insert([memberData]);
-      }
-
-      if (result.error) throw result.error;
-
-      clearForm();
-      setCurrentPage(1);
-      await fetchAdminData();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function handleEdit(member) {
-    setEditingId(member.id);
-    setName(member.name);
-    setRole(member.role);
-    setEmail(member.email || "");
-    setBio(member.bio || "");
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  async function handleDeleteMember(id) {
-    const confirmed = window.confirm(
-      "Are you sure you want to permanently delete this member?"
-    );
-
-    if (!confirmed) return;
-
-    setError("");
-
-    try {
-      const { data, error } = await supabase
-        .from("members")
-        .delete()
-        .eq("id", id)
-        .select();
-
-      if (error) throw error;
-
-      if (!data || data.length === 0) {
-        throw new Error(
-          "Member was not deleted. Check your Supabase permissions."
-        );
-      }
-
-      if (editingId === id) clearForm();
-
-      await fetchAdminData();
-      window.alert("Member permanently deleted!");
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  const filteredMembers = members.filter((member) => {
-    const search = searchTerm.trim().toLowerCase();
-
-    const matchesSearch =
-      (member.name || "").toLowerCase().includes(search) ||
-      (member.email || "").toLowerCase().includes(search);
-
-    const matchesRole =
-      roleFilter === "All" || member.role === roleFilter;
-
-    return matchesSearch && matchesRole;
-  });
-
-  const totalPages = Math.ceil(
-    filteredMembers.length / membersPerPage
-  );
-
-  const startIndex = (currentPage - 1) * membersPerPage;
-
-  const currentMembers = filteredMembers.slice(
-    startIndex,
-    startIndex + membersPerPage
-  );
-
-  const availableRoles = [
-    "All",
-    ...new Set(
-      members.map((member) => member.role).filter(Boolean)
-    ),
-  ];
-
-  function handleSearch(value) {
-    setSearchTerm(value);
-    setCurrentPage(1);
-  }
-
-  function handleRoleFilter(value) {
-    setRoleFilter(value);
-    setCurrentPage(1);
-  }
+  useEffect(() => {
+    Promise.resolve().then(checkAdmin);
+  }, [checkAdmin]);
 
   if (loading) {
-    return <p>Checking admin access...</p>;
+    return (
+      <div className="admin-loading" role="status">
+        <span className="admin-loading-spinner" aria-hidden="true"></span>
+        <p>Loading dashboard...</p>
+      </div>
+    );
   }
 
+  const growth = dashboard?.memberGrowth || [];
+  const chartMax = Math.max(
+    4,
+    Math.ceil(Math.max(0, ...growth.map((month) => month.count)) / 4) * 4
+  );
+  const chartPoints = growth.map((month, index) => ({
+    ...month,
+    x: 54 + index * 90,
+    y: 145 - (month.count / chartMax) * 120,
+  }));
+  const chartLine = chartPoints
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
+  const chartArea = chartPoints.length
+    ? `${chartLine} L ${chartPoints[chartPoints.length - 1].x} 145 L ${chartPoints[0].x} 145 Z`
+    : "";
+  const roleTotal = dashboard?.roles.reduce((total, role) => total + role.count, 0) || 0;
+  let roleAngle = 0;
+  const roleGradient = roleTotal
+    ? `conic-gradient(${dashboard.roles.map((role) => {
+        const start = roleAngle;
+        roleAngle += (role.count / roleTotal) * 360;
+        return `${role.color} ${start}deg ${roleAngle}deg`;
+      }).join(", ")})`
+    : "conic-gradient(#252b43 0deg 360deg)";
+
   return (
-    <div className="admin-dashboard-layout">
-      <AdminSidebar />
-
-      <section className="admin-page">
-        <div className="admin-header">
+      <main className="admin-page">
+        <header className="admin-header">
           <div>
-            <h1>Admin Dashboard</h1>
-            <p>Welcome to WebDev Club management.</p>
+            <p className="admin-eyebrow">CLUB ADMINISTRATION</p>
+            <h1>Welcome back, Admin <span aria-hidden="true">👋</span></h1>
+            <p>Manage your club, members, and activities in one place.</p>
           </div>
-
-          <div className="admin-header-actions">
-            <button
-              onClick={() => navigate("/admin/messages")}
-              className="manage-messages-btn"
-            >
-              Manage Messages
-            </button>
-          </div>
-        </div>
-
-        {error && <p className="admin-error">{error}</p>}
-
-        <div className="admin-stats">
-          <div className="admin-card">
-            <h2>{members.length}</h2>
-            <p>Total Members</p>
-          </div>
-
-          <div className="admin-card">
-            <h2>{messages.length}</h2>
-            <p>Contact Messages</p>
-          </div>
-        </div>
-
-        <h2>
-          {editingId !== null ? "Edit Member" : "Add New Member"}
-        </h2>
-
-        <form className="member-form" onSubmit={handleSubmit}>
-          <input
-            type="text"
-            placeholder="Member name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-
-          <input
-            type="text"
-            placeholder="Member role"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            required
-          />
-
-          <input
-            type="email"
-            placeholder="Member email (optional)"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-
-          <textarea
-            placeholder="Member bio"
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-          />
-
-          <button type="submit" disabled={saving}>
-            {saving
-              ? "Saving..."
-              : editingId !== null
-                ? "Update Member"
-                : "Add Member"}
-          </button>
-
-          {editingId !== null && (
-            <button type="button" onClick={clearForm}>
-              Cancel Edit
-            </button>
-          )}
-        </form>
-
-        <h2 id="members">Manage Members</h2>
-
-        <div className="member-search">
-          <input
-            type="text"
-            placeholder="Search by name or email..."
-            value={searchTerm}
-            onChange={(e) => handleSearch(e.target.value)}
-          />
-
-          <select
-            value={roleFilter}
-            onChange={(e) => handleRoleFilter(e.target.value)}
+          <button
+            type="button"
+            className="admin-profile"
+            onClick={() => navigate("/admin/members")}
           >
-            {availableRoles.map((item) => (
-              <option key={item} value={item}>
-                {item === "All" ? "All Roles" : item}
-              </option>
-            ))}
-          </select>
-        </div>
+            <span className="admin-profile-avatar">A</span>
+            <span><strong>Admin</strong><small>WebDev Club</small></span>
+            <span aria-hidden="true">⌄</span>
+          </button>
+        </header>
 
-        <div className="admin-table">
-          {currentMembers.length === 0 ? (
-            <p className="no-members">No matching members found.</p>
-          ) : (
-            currentMembers.map((member) => (
-              <div className="admin-row" key={member.id}>
-                <div>
-                  <strong>{member.name}</strong>
-                  <p>{member.role}</p>
-                  <p>{member.email}</p>
-                  <p>{member.bio}</p>
-                </div>
-
-                <div className="member-actions">
-                  <button
-                    className="edit-btn"
-                    onClick={() => handleEdit(member)}
-                  >
-                    Edit
-                  </button>
-
-                  <button
-                    className="delete-btn"
-                    onClick={() => handleDeleteMember(member.id)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {totalPages > 1 && (
-          <div className="pagination">
-            <button
-              onClick={() => setCurrentPage((page) => page - 1)}
-              disabled={currentPage === 1}
-            >
-              Previous
-            </button>
-
-            {Array.from({ length: totalPages }, (_, index) => (
-              <button
-                key={index + 1}
-                className={
-                  currentPage === index + 1 ? "active-page" : ""
-                }
-                onClick={() => setCurrentPage(index + 1)}
-              >
-                {index + 1}
-              </button>
-            ))}
-
-            <button
-              onClick={() => setCurrentPage((page) => page + 1)}
-              disabled={currentPage === totalPages}
-            >
-              Next
-            </button>
+        {error && (
+          <div className="admin-error" role="alert">
+            <strong>Dashboard data is unavailable.</strong>
+            <p>{error}</p>
+            {!supabase && (
+              <p>
+                Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel,
+                then redeploy.
+              </p>
+            )}
           </div>
         )}
 
-        {filteredMembers.length > 0 && (
-          <p className="pagination-info">
-            Showing {startIndex + 1}–
-            {Math.min(
-              startIndex + membersPerPage,
-              filteredMembers.length
-            )}{" "}
-            of {filteredMembers.length} members
-          </p>
-        )}
+        <section className="admin-stats" aria-label="Club overview">
+          <article className="admin-card">
+            <span className="admin-stat-icon admin-stat-blue" aria-hidden="true">♟</span>
+            <div><p>Total Members</p><strong>{dashboard?.memberCount ?? "—"}</strong></div>
+          </article>
+          <article className="admin-card">
+            <span className="admin-stat-icon admin-stat-green" aria-hidden="true">✉</span>
+            <div><p>Contact Messages</p><strong>{dashboard?.messageCount ?? "—"}</strong></div>
+          </article>
+          <article className="admin-card">
+            <span className="admin-stat-icon admin-stat-purple" aria-hidden="true">▧</span>
+            <div><p>Gallery Images</p><strong>{dashboard?.galleryCount ?? "—"}</strong></div>
+          </article>
+          <article className="admin-card">
+            <span className="admin-stat-icon admin-stat-orange" aria-hidden="true">◆</span>
+            <div><p>Member Roles</p><strong>{dashboard?.roles.length ?? "—"}</strong></div>
+          </article>
+        </section>
 
-        <h2>Contact Messages</h2>
-
-        <div className="admin-messages">
-          {messages.length === 0 ? (
-            <p>No messages yet.</p>
-          ) : (
-            messages.map((message) => (
-              <div className="admin-message" key={message.id}>
-                <h3>{message.name}</h3>
-                <p>{message.email}</p>
-                <p>{message.message}</p>
-                <small>
-                  {new Date(message.created_at).toLocaleString()}
-                </small>
+        <section className="admin-analytics-grid">
+          <section className="admin-panel admin-growth-panel">
+            <div className="admin-panel-heading">
+              <div>
+                <h2><span className="admin-panel-icon" aria-hidden="true">↗</span> Member Growth</h2>
+                <p>New members by month · last 7 months</p>
               </div>
-            ))
-          )}
-        </div>
-      </section>
-    </div>
+            </div>
+            {dashboard?.hasMemberJoinDates ? (
+              <div className="admin-growth-chart">
+                <svg
+                  viewBox="0 0 640 182"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="New member registrations by month for the last seven months"
+                >
+                  <defs>
+                    <linearGradient id="member-growth-fill" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="#913cff" stopOpacity="0.62" />
+                      <stop offset="100%" stopColor="#913cff" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+                  {[0, 1, 2, 3, 4].map((tick) => {
+                    const y = 145 - tick * 30;
+                    const value = Math.round((chartMax / 4) * tick);
+                    return (
+                      <g key={tick}>
+                        <line x1="48" y1={y} x2="620" y2={y} className="admin-chart-gridline" />
+                        <text x="38" y={y + 4} textAnchor="end" className="admin-chart-axis">
+                          {value}
+                        </text>
+                      </g>
+                    );
+                  })}
+                  <path d={chartArea} className="admin-chart-area" />
+                  <path d={chartLine} className="admin-chart-line" />
+                  {chartPoints.map((point) => (
+                    <g key={point.key}>
+                      <circle cx={point.x} cy={point.y} r="4" className="admin-chart-point" />
+                      <text x={point.x} y="169" textAnchor="middle" className="admin-chart-month">
+                        {point.label}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+              </div>
+            ) : (
+              <div className="admin-empty-state">
+                <span aria-hidden="true">↗</span>
+                <p>Member join dates are not available yet.</p>
+              </div>
+            )}
+          </section>
+
+          <section className="admin-panel admin-roles-panel">
+            <div className="admin-panel-heading">
+              <div>
+                <h2><span className="admin-panel-icon" aria-hidden="true">◇</span> Member Roles</h2>
+                <p>Current member distribution</p>
+              </div>
+            </div>
+            {dashboard?.memberCount ? (
+              <div className="admin-role-overview">
+                <div className="admin-role-chart" style={{ background: roleGradient }}>
+                  <div>
+                    <strong>{dashboard.memberCount}</strong>
+                    <span>Members</span>
+                  </div>
+                </div>
+                <ul className="admin-role-legend">
+                  {dashboard.roles.map((role) => (
+                    <li key={role.name}>
+                      <span className="admin-role-name">
+                        <i style={{ background: role.color }} />
+                        <span>{role.name}</span>
+                      </span>
+                      <span className="admin-role-count">
+                        {role.count} ({Math.round((role.count / roleTotal) * 100)}%)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="admin-empty-state">
+                <span aria-hidden="true">◇</span>
+                <p>Member roles will appear here when members are added.</p>
+              </div>
+            )}
+          </section>
+        </section>
+
+        <section className="admin-dashboard-grid">
+          <section className="admin-panel admin-recent-panel">
+            <div className="admin-panel-heading">
+              <div>
+                <h2><span className="admin-panel-icon" aria-hidden="true">✉</span> Recent Messages</h2>
+                <p>The latest notes from your community.</p>
+              </div>
+              <button type="button" onClick={() => navigate("/admin/messages")}>
+                View all
+              </button>
+            </div>
+
+            {dashboard?.recentMessages.length ? (
+              <div className="admin-recent-list">
+                {dashboard.recentMessages.map((message) => (
+                  <article className="admin-recent-message" key={message.id}>
+                    <span className="admin-message-avatar">
+                      {(message.name || "?").charAt(0).toUpperCase()}
+                    </span>
+                    <div className="admin-recent-message-copy">
+                      <div>
+                        <strong>{message.name || "Website visitor"}</strong>
+                        <time>
+                          {message.created_at
+                            ? new Date(message.created_at).toLocaleDateString()
+                            : "Date unavailable"}
+                        </time>
+                      </div>
+                      <p>{message.message}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="admin-empty-state">
+                <span aria-hidden="true">✉</span>
+                <p>{dashboard ? "No messages yet." : "Messages can’t be loaded right now."}</p>
+              </div>
+            )}
+          </section>
+
+          <section className="admin-panel admin-actions-panel">
+            <div className="admin-panel-heading">
+              <div>
+                <h2><span className="admin-panel-icon" aria-hidden="true">⚡</span> Quick Actions</h2>
+                <p>Jump to a common task.</p>
+              </div>
+            </div>
+            <div className="admin-actions-grid">
+              <button type="button" onClick={() => navigate("/admin/members")}>
+                <span className="admin-action-purple" aria-hidden="true">＋</span>
+                <span><strong>Manage members</strong><small>Add or update club profiles</small></span>
+                <b aria-hidden="true">›</b>
+              </button>
+              <button type="button" onClick={() => navigate("/admin/gallery")}>
+                <span className="admin-action-orange" aria-hidden="true">▧</span>
+                <span><strong>Manage gallery</strong><small>Upload and organize photos</small></span>
+                <b aria-hidden="true">›</b>
+              </button>
+              <button type="button" onClick={() => navigate("/admin/messages")}>
+                <span className="admin-action-green" aria-hidden="true">✉</span>
+                <span><strong>Open messages</strong><small>Review contact requests</small></span>
+                <b aria-hidden="true">›</b>
+              </button>
+              <button type="button" onClick={() => navigate("/")}>
+                <span className="admin-action-blue" aria-hidden="true">↗</span>
+                <span><strong>View website</strong><small>Open the public club site</small></span>
+                <b aria-hidden="true">›</b>
+              </button>
+            </div>
+          </section>
+        </section>
+      </main>
   );
 }
 

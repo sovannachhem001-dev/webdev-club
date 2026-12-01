@@ -1,0 +1,39 @@
+.admin-dashboard-layout {
+  --admin-sidebar-width: 256px;
+  min-height: 100vh;
+  padding-left: var(--admin-sidebar-width);
+  background: #090b1d;
+}
+
+body.admin-dashboard-body {
+  padding-top: 0;
+}
+
+.admin-route-content {
+  min-width: 0;
+  animation: admin-route-enter 240ms ease-out both;
+}
+
+@keyframes admin-route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-dashboard-layout {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-route-content {
+    animation: none;
+  }
+}

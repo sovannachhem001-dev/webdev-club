@@ -1,0 +1,57 @@
+.photo-slideshow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #080b1b;
+}
+
+.photo-slideshow__slide {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  animation: photo-slideshow-cycle 40s ease-in-out infinite both;
+  animation-delay: calc(var(--slide-order) * 8s);
+  will-change: opacity, transform;
+}
+
+@keyframes photo-slideshow-cycle {
+  0% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+
+  4% {
+    opacity: 1;
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  23% {
+    opacity: 0;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-slideshow__slide {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+
+  .photo-slideshow__slide:first-child {
+    opacity: 1;
+  }
+}

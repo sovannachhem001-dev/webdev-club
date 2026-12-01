@@ -1,8 +1,7 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../services/supabase";
-import AdminSidebar from "./AdminSidebar";
+import { SUPABASE_CONFIG_ERROR, supabase } from "../services/supabase";
 import "./AdminMembers.css";
 
 function AdminMembers() {
@@ -17,19 +16,44 @@ function AdminMembers() {
   const [role, setRole] = useState("");
   const [email, setEmail] = useState("");
   const [bio, setBio] = useState("");
+  const [photoPath, setPhotoPath] = useState("");
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
   const [editingId, setEditingId] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
+  const [showMemberForm, setShowMemberForm] = useState(false);
+  const [viewMode, setViewMode] = useState("list");
 
   const membersPerPage = 5;
 
-  useEffect(() => {
-    checkAdmin();
+  const fetchMembers = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from("members")
+        .select("*")
+        .order("id", { ascending: true });
+
+      if (error) throw error;
+
+      setMembers(data || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  async function checkAdmin() {
+  const checkAdmin = useCallback(async () => {
+    if (!supabase) {
+      setError(SUPABASE_CONFIG_ERROR);
+      setLoading(false);
+      return;
+    }
+
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error) throw error;
@@ -59,31 +83,49 @@ function AdminMembers() {
       setError(err.message);
       setLoading(false);
     }
-  }
+  }, [fetchMembers, navigate]);
 
-  async function fetchMembers() {
-    try {
-      const { data, error } = await supabase
-        .from("members")
-        .select("*")
-        .order("id", { ascending: true });
+  useEffect(() => {
+    Promise.resolve().then(checkAdmin);
+  }, [checkAdmin]);
 
-      if (error) throw error;
-
-      setMembers(data || []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  useEffect(() => {
+    if (!photoPreview.startsWith("blob:")) return undefined;
+    return () => URL.revokeObjectURL(photoPreview);
+  }, [photoPreview]);
 
   function clearForm() {
     setName("");
     setRole("");
     setEmail("");
     setBio("");
+    setPhotoPath("");
+    setPhotoFile(null);
+    setPhotoPreview("");
     setEditingId(null);
+    setShowMemberForm(false);
+  }
+
+  function handlePhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!supportedTypes.includes(file.type)) {
+      setError("Choose a JPG, PNG, or WebP image.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Member photos must be 5 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+
+    setError("");
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
   }
 
   async function handleSubmit(e) {
@@ -96,9 +138,30 @@ function AdminMembers() {
       role: role.trim(),
       email: email.trim() || null,
       bio: bio.trim(),
+      photo_path: photoPath || null,
     };
+    let uploadedPhotoPath = "";
 
     try {
+      if (photoFile) {
+        const extension = {
+          "image/jpeg": "jpg",
+          "image/png": "png",
+          "image/webp": "webp",
+        }[photoFile.type];
+        uploadedPhotoPath = `members/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("member-photos")
+          .upload(uploadedPhotoPath, photoFile, {
+            cacheControl: "3600",
+            upsert: false,
+            contentType: photoFile.type,
+          });
+        if (uploadError) throw uploadError;
+        memberData.photo_path = uploadedPhotoPath;
+      }
+
       let result;
 
       if (editingId !== null) {
@@ -114,11 +177,32 @@ function AdminMembers() {
 
       if (result.error) throw result.error;
 
+      if (photoPath && photoPath !== memberData.photo_path) {
+        const { error: removeError } = await supabase.storage
+          .from("member-photos")
+          .remove([photoPath]);
+        if (removeError) {
+          setError(`Member saved, but the previous photo could not be removed: ${removeError.message}`);
+        }
+      }
+
       clearForm();
       setCurrentPage(1);
       await fetchMembers();
     } catch (err) {
-      setError(err.message);
+      if (uploadedPhotoPath) {
+        const { error: cleanupError } = await supabase.storage
+          .from("member-photos")
+          .remove([uploadedPhotoPath]);
+        if (cleanupError) {
+          console.error("Could not clean up uploaded member photo:", cleanupError.message);
+          setError(`${err.message} The uploaded photo also could not be removed.`);
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError(err.message);
+      }
     } finally {
       setSaving(false);
     }
@@ -130,6 +214,14 @@ function AdminMembers() {
     setRole(member.role);
     setEmail(member.email || "");
     setBio(member.bio || "");
+    setPhotoPath(member.photo_path || "");
+    setPhotoFile(null);
+    setPhotoPreview(
+      member.photo_path
+        ? supabase.storage.from("member-photos").getPublicUrl(member.photo_path).data.publicUrl
+        : ""
+    );
+    setShowMemberForm(true);
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -156,6 +248,16 @@ function AdminMembers() {
         throw new Error("Member was not deleted. Check your permissions.");
       }
 
+      const member = members.find((item) => item.id === id);
+      if (member?.photo_path) {
+        const { error: photoError } = await supabase.storage
+          .from("member-photos")
+          .remove([member.photo_path]);
+        if (photoError) {
+          setError(`Member deleted, but their photo could not be removed: ${photoError.message}`);
+        }
+      }
+
       if (editingId === id) clearForm();
 
       await fetchMembers();
@@ -174,7 +276,11 @@ function AdminMembers() {
     const matchesRole =
       roleFilter === "All" || member.role === roleFilter;
 
-    return matchesSearch && matchesRole;
+    const memberStatus = member.status || "Active";
+    const matchesStatus =
+      statusFilter === "All" || memberStatus === statusFilter;
+
+    return matchesSearch && matchesRole && matchesStatus;
   });
 
   const totalPages = Math.ceil(
@@ -204,192 +310,380 @@ function AdminMembers() {
   }
 
   if (loading) {
-    return <p>Checking admin access...</p>;
+    return (
+      <div className="members-admin-loading">
+        <span aria-hidden="true"></span>
+        <p>Loading members...</p>
+      </div>
+    );
   }
 
   return (
-    <div className="admin-dashboard-layout">
-      <AdminSidebar />
-
       <main className="admin-members-page">
         <header className="members-header">
           <div>
-            <h1>Manage Members</h1>
-            <p>Manage all WebDev Club members here.</p>
+            <span className="admin-page-kicker">COMMUNITY MANAGEMENT</span>
+            <h1><span className="members-header-icon" aria-hidden="true">♟</span>Members Management</h1>
+            <p>Manage all club members, roles, and their information.</p>
           </div>
 
-          <div className="members-total">
-            <span>Total Members</span>
-            <strong>{members.length}</strong>
+          <div className="members-header-tools">
+            <button
+              type="button"
+              className="members-bell"
+              onClick={() => navigate("/admin/messages")}
+              aria-label="Open messages"
+            >
+              ♢
+            </button>
+            <button type="button" className="members-profile">
+              <span>A</span>
+              <strong>Admin</strong>
+              <b>⌄</b>
+            </button>
           </div>
         </header>
 
         {error && <p className="members-error">{error}</p>}
 
-        <section className="members-form-section">
-          <h2>
-            {editingId !== null ? "Edit Member" : "Add New Member"}
-          </h2>
-
-          <form className="members-form" onSubmit={handleSubmit}>
-            <input
-              type="text"
-              placeholder="Member name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-
-            <input
-              type="text"
-              placeholder="Member role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              required
-            />
-
-            <input
-              type="email"
-              placeholder="Member email (optional)"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-
-            <textarea
-              placeholder="Member bio"
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-            />
-
-            <div className="members-form-actions">
-              <button type="submit" disabled={saving}>
-                {saving
-                  ? "Saving..."
-                  : editingId !== null
-                    ? "Update Member"
-                    : "Add Member"}
-              </button>
-
-              {editingId !== null && (
-                <button
-                  type="button"
-                  className="cancel-member-btn"
-                  onClick={clearForm}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
+        <section className="members-stat-grid">
+          <article className="members-stat-card">
+            <span className="members-stat-icon purple">♟</span>
+            <div><p>Total Members</p><strong>{members.length}</strong></div>
+          </article>
+          <article className="members-stat-card">
+            <span className="members-stat-icon blue">▱</span>
+            <div><p>Students</p><strong>{members.filter((member) => /student/i.test(member.role || "")).length}</strong></div>
+          </article>
+          <article className="members-stat-card">
+            <span className="members-stat-icon orange">★</span>
+            <div><p>Core Team</p><strong>{members.filter((member) => /core/i.test(member.role || "")).length}</strong></div>
+          </article>
+          <article className="members-stat-card">
+            <span className="members-stat-icon violet">♟</span>
+            <div><p>Advisors</p><strong>{members.filter((member) => /advisor/i.test(member.role || "")).length}</strong></div>
+          </article>
         </section>
+
+        <div className="members-toolbar">
+          <label className="members-top-search">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              placeholder="Search member by name or email..."
+              value={searchTerm}
+              onChange={(e) => handleSearch(e.target.value)}
+            />
+          </label>
+          <div className="members-filters">
+            <select
+              value={roleFilter}
+              onChange={(e) => handleFilter(e.target.value)}
+              aria-label="Filter by role"
+            >
+              {availableRoles.map((item) => (
+                <option key={item} value={item}>
+                  {item === "All" ? "All Roles" : item}
+                </option>
+              ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              aria-label="Filter by status"
+            >
+              <option value="All">All Status</option>
+              <option value="Active">Active</option>
+              <option value="Pending">Pending</option>
+            </select>
+            <div className="members-view-toggle">
+              <button
+                type="button"
+                className={viewMode === "list" ? "active" : ""}
+                onClick={() => setViewMode("list")}
+                aria-label="List view"
+              >≡</button>
+              <button
+                type="button"
+                className={viewMode === "grid" ? "active" : ""}
+                onClick={() => setViewMode("grid")}
+                aria-label="Grid view"
+              >▦</button>
+            </div>
+            <button
+              type="button"
+              className="members-add-button"
+              onClick={() => {
+                clearForm();
+                setShowMemberForm(true);
+              }}
+            >
+              <span aria-hidden="true">＋</span> Add Member
+            </button>
+          </div>
+        </div>
 
         <section className="members-list-section">
           <div className="members-list-header">
-            <h2>All Members</h2>
-
-            <div className="members-filters">
-              <input
-                type="text"
-                placeholder="Search members..."
-                value={searchTerm}
-                onChange={(e) => handleSearch(e.target.value)}
-              />
-
-              <select
-                value={roleFilter}
-                onChange={(e) => handleFilter(e.target.value)}
-              >
-                {availableRoles.map((item) => (
-                  <option key={item} value={item}>
-                    {item === "All" ? "All Roles" : item}
-                  </option>
-                ))}
-              </select>
+            <div className="members-list-title">
+              <span>♟</span>
+              <h2>Member Directory</h2>
             </div>
           </div>
 
-          <div className="members-list">
+          <div className={`members-table ${viewMode === "grid" ? "members-table-grid" : ""}`}>
+            {viewMode === "list" && (
+              <div className="members-table-head">
+                <span>#</span>
+                <span>Member</span>
+                <span>Role</span>
+                <span>Joined Date</span>
+                <span>Status</span>
+                <span>Actions</span>
+              </div>
+            )}
+
             {currentMembers.length === 0 ? (
-              <p className="members-empty">
-                No matching members found.
-              </p>
+              <p className="members-empty">No matching members found.</p>
             ) : (
-              currentMembers.map((member) => (
-                <article className="member-item" key={member.id}>
-                  <div className="member-info">
-                    <h3>{member.name}</h3>
-                    <span className="member-role">{member.role}</span>
-                    <p>{member.email || "No email provided"}</p>
-                    <p>{member.bio || "No bio provided"}</p>
-                  </div>
+              currentMembers.map((member, index) => {
+                const status = member.status || "Active";
+                const joinedDate = member.created_at
+                  ? new Date(member.created_at).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "2-digit",
+                      year: "numeric",
+                    })
+                  : "Not available";
+                const photoUrl = member.photo_path
+                  ? supabase.storage.from("member-photos").getPublicUrl(member.photo_path).data.publicUrl
+                  : "";
 
-                  <div className="member-item-actions">
-                    <button
-                      className="member-edit-btn"
-                      onClick={() => handleEdit(member)}
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      className="member-delete-btn"
-                      onClick={() => handleDelete(member.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))
+                return (
+                  <article className="member-item" key={member.id}>
+                    {viewMode === "list" && (
+                      <span className="member-index">{startIndex + index + 1}</span>
+                    )}
+                    <div className="member-identity">
+                      {photoUrl ? (
+                        <>
+                          <img
+                            className="member-avatar member-avatar-image"
+                            src={photoUrl}
+                            alt={`${member.name || "Member"} profile`}
+                            onError={(event) => {
+                              event.currentTarget.hidden = true;
+                              event.currentTarget.nextElementSibling.hidden = false;
+                            }}
+                          />
+                          <span className="member-avatar member-avatar-fallback" hidden>
+                            {(member.name || "?").charAt(0).toUpperCase()}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="member-avatar">
+                          {(member.name || "?").charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="member-identity-copy">
+                        <strong className="member-name">{member.name}</strong>
+                        <span className="member-email">{member.email || "No email"}</span>
+                      </span>
+                    </div>
+                    <span className={`member-role role-${(member.role || "").toLowerCase().replace(/\s+/g, "-")}`}>
+                      {member.role}
+                    </span>
+                    <span className="member-date">{joinedDate}</span>
+                    <span className={`member-status ${status === "Pending" ? "pending" : "active"}`}>
+                      <i></i>{status}
+                    </span>
+                    <div className="member-item-actions">
+                      <button
+                        className="member-edit-btn"
+                        onClick={() => handleEdit(member)}
+                        aria-label={`Edit ${member.name}`}
+                      >✎</button>
+                      <button
+                        className="member-delete-btn"
+                        onClick={() => handleDelete(member.id)}
+                        aria-label={`Delete ${member.name}`}
+                      >🗑</button>
+                    </div>
+                  </article>
+                );
+              })
             )}
           </div>
 
-          {totalPages > 1 && (
-            <div className="members-pagination">
-              <button
-                disabled={currentPage === 1}
-                onClick={() =>
-                  setCurrentPage((page) => page - 1)
-                }
-              >
-                Previous
-              </button>
-
-              {Array.from({ length: totalPages }, (_, index) => (
-                <button
-                  key={index + 1}
-                  className={
-                    currentPage === index + 1 ? "active" : ""
-                  }
-                  onClick={() => setCurrentPage(index + 1)}
-                >
-                  {index + 1}
-                </button>
-              ))}
-
-              <button
-                disabled={currentPage === totalPages}
-                onClick={() =>
-                  setCurrentPage((page) => page + 1)
-                }
-              >
-                Next
-              </button>
+          {filteredMembers.length > 0 && (
+            <div className="members-table-footer">
+              <p className="members-pagination-info">
+                Showing {startIndex + 1}–
+                {Math.min(
+                  startIndex + membersPerPage,
+                  filteredMembers.length
+                )}{" "}
+                of {filteredMembers.length} members
+              </p>
+              {totalPages > 1 && (
+                <div className="members-pagination">
+                  <button
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((page) => page - 1)}
+                    aria-label="Previous page"
+                  >
+                    ‹
+                  </button>
+                  {Array.from({ length: totalPages }, (_, index) => (
+                    <button
+                      key={index + 1}
+                      className={currentPage === index + 1 ? "active" : ""}
+                      onClick={() => setCurrentPage(index + 1)}
+                      aria-label={`Page ${index + 1}`}
+                      aria-current={currentPage === index + 1 ? "page" : undefined}
+                    >
+                      {index + 1}
+                    </button>
+                  ))}
+                  <button
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage((page) => page + 1)}
+                    aria-label="Next page"
+                  >
+                    ›
+                  </button>
+                </div>
+              )}
             </div>
           )}
-
-          {filteredMembers.length > 0 && (
-            <p className="members-pagination-info">
-              Showing {startIndex + 1}–
-              {Math.min(
-                startIndex + membersPerPage,
-                filteredMembers.length
-              )}{" "}
-              of {filteredMembers.length} members
-            </p>
-          )}
         </section>
+
+        {showMemberForm && (
+          <div
+            className="members-modal-overlay"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) clearForm();
+            }}
+          >
+            <section
+              className="members-form-section members-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="member-form-title"
+            >
+              <div className="members-modal-heading">
+                <div>
+                  <h2 id="member-form-title">
+                    {editingId !== null ? "Edit Member" : "Add New Member"}
+                  </h2>
+                  <p>Manage the member profile shown on the public website.</p>
+                </div>
+                <button type="button" onClick={clearForm} aria-label="Close member form">×</button>
+              </div>
+
+              <form className="members-form" onSubmit={handleSubmit}>
+                <div className="members-form-grid">
+                  <label>
+                    <span>Name</span>
+                    <input
+                      type="text"
+                      placeholder="Member name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    <span>Role</span>
+                    <input
+                      type="text"
+                      placeholder="Student, Core Team, Advisor..."
+                      value={role}
+                      onChange={(e) => setRole(e.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
+
+                <label>
+                  <span>Email</span>
+                  <input
+                    type="email"
+                    placeholder="Member email (optional)"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+
+                <label>
+                  <span>Bio</span>
+                  <textarea
+                    placeholder="Short member bio"
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                  />
+                </label>
+
+                <div className="member-photo-field">
+                  <span className="member-photo-label">Profile photo</span>
+                  <div className="member-photo-picker">
+                    {photoPreview ? (
+                      <img src={photoPreview} alt="Member profile preview" />
+                    ) : (
+                      <span className="member-photo-placeholder" aria-hidden="true">
+                        {(name || "?").charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <label className="member-photo-select">
+                      <span>{photoPreview ? "Change photo" : "Choose photo"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handlePhotoChange}
+                      />
+                    </label>
+                    {photoPreview && (
+                      <button
+                        type="button"
+                        className="member-photo-remove"
+                        onClick={() => {
+                          setPhotoPath("");
+                          setPhotoFile(null);
+                          setPhotoPreview("");
+                        }}
+                      >
+                        Remove photo
+                      </button>
+                    )}
+                  </div>
+                  <small>JPG, PNG, or WebP. Maximum file size: 5 MB.</small>
+                </div>
+
+                <div className="members-form-actions">
+                  <button type="submit" disabled={saving}>
+                    {saving
+                      ? "Saving..."
+                      : editingId !== null
+                        ? "Update Member"
+                        : "Add Member"}
+                  </button>
+                  <button
+                    type="button"
+                    className="cancel-member-btn"
+                    onClick={clearForm}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        )}
       </main>
-    </div>
   );
 }
 

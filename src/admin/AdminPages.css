@@ -1,0 +1,1046 @@
+.admin-dashboard-layout .admin-members-page,
+.admin-dashboard-layout .admin-gallery-page,
+.admin-dashboard-layout .admin-messages-page {
+  width: 100%;
+  max-width: 1540px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 32px clamp(22px, 3vw, 44px) 48px;
+  box-sizing: border-box;
+  color: #172033;
+  background: #f5f7fb;
+}
+
+.admin-dashboard-layout .members-header,
+.admin-dashboard-layout .gallery-page-header,
+.admin-dashboard-layout .messages-page-header {
+  min-height: 68px;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.admin-dashboard-layout .members-header h1,
+.admin-dashboard-layout .gallery-page-header h1,
+.admin-dashboard-layout .messages-title h1 {
+  color: #141b2d;
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.9px;
+}
+
+.admin-dashboard-layout .members-header p,
+.admin-dashboard-layout .gallery-page-header p,
+.admin-dashboard-layout .messages-title p {
+  margin-top: 5px;
+  color: #727d91;
+  font-size: 13px;
+}
+
+.admin-dashboard-layout .admin-page-kicker {
+  display: block;
+  margin-bottom: 5px;
+  color: #6254d9;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.admin-dashboard-layout .messages-title .admin-page-kicker {
+  margin-bottom: 3px;
+}
+
+.admin-dashboard-layout .members-top-search,
+.admin-dashboard-layout .gallery-top-search,
+.admin-dashboard-layout .messages-global-search {
+  height: 44px;
+  border: 1px solid #e3e7ef;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(30, 41, 59, 0.035);
+}
+
+.admin-dashboard-layout .members-bell,
+.admin-dashboard-layout .gallery-notification,
+.admin-dashboard-layout .messages-notification,
+.admin-dashboard-layout .members-profile,
+.admin-dashboard-layout .gallery-profile,
+.admin-dashboard-layout .messages-admin-profile {
+  border: 1px solid #e6e9f1;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(30, 41, 59, 0.035);
+}
+
+.admin-dashboard-layout .members-bell,
+.admin-dashboard-layout .gallery-notification,
+.admin-dashboard-layout .messages-notification {
+  border-radius: 12px;
+  color: #6254d9;
+}
+
+.admin-dashboard-layout .members-profile span,
+.admin-dashboard-layout .gallery-profile span,
+.admin-dashboard-layout .messages-admin-profile span {
+  border-radius: 11px;
+  background: #eeecff;
+  color: #594bc8;
+}
+
+.admin-dashboard-layout .members-stat-card,
+.admin-dashboard-layout .gallery-stat-card {
+  min-height: 108px;
+  border: 1px solid #e7eaf1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 7px 22px rgba(30, 41, 59, 0.045);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-dashboard-layout .members-stat-card:hover,
+.admin-dashboard-layout .gallery-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(30, 41, 59, 0.08);
+}
+
+.admin-dashboard-layout .members-stat-card p,
+.admin-dashboard-layout .gallery-stat-card p {
+  color: #707b8f;
+}
+
+.admin-dashboard-layout .members-stat-card strong,
+.admin-dashboard-layout .gallery-stat-card strong {
+  color: #182237;
+}
+
+.admin-dashboard-layout .members-stat-icon.purple,
+.admin-dashboard-layout .gallery-stat-icon.purple {
+  background: #efebff;
+  color: #6254d9;
+}
+
+.admin-dashboard-layout .members-add-button,
+.admin-dashboard-layout .gallery-upload-button,
+.admin-dashboard-layout .gallery-tabs button.active,
+.admin-dashboard-layout .members-pagination button.active {
+  border-color: #6254d9;
+  background: #6254d9;
+  box-shadow: 0 7px 18px rgba(98, 84, 217, 0.18);
+  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.admin-dashboard-layout .members-add-button:hover,
+.admin-dashboard-layout .gallery-upload-button:hover,
+.admin-dashboard-layout .gallery-tabs button.active:hover,
+.admin-dashboard-layout .members-pagination button.active:hover {
+  background: #5143c3;
+  box-shadow: 0 9px 22px rgba(98, 84, 217, 0.24);
+}
+
+.admin-dashboard-layout .members-list-section,
+.admin-dashboard-layout .gallery-admin-card,
+.admin-dashboard-layout .messages-inbox,
+.admin-dashboard-layout .messages-empty-page {
+  border-color: #e7eaf1;
+  border-radius: 16px;
+  background-color: #fff;
+  box-shadow: 0 7px 22px rgba(30, 41, 59, 0.045);
+}
+
+.admin-dashboard-layout .members-list-section {
+  padding: 20px;
+}
+
+.admin-dashboard-layout .members-list-title span {
+  color: #6254d9;
+}
+
+.admin-dashboard-layout .members-table {
+  border: 1px solid #edf0f5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin-dashboard-layout .members-table-head {
+  background: #f8f9fc;
+  color: #5e687b;
+}
+
+.admin-dashboard-layout .member-item {
+  transition: background 0.18s ease;
+}
+
+.admin-dashboard-layout .member-item:hover {
+  background: #fafaff;
+}
+
+.admin-dashboard-layout .members-view-toggle button.active {
+  background: #efedff;
+  color: #6254d9;
+}
+
+.admin-dashboard-layout .members-filters select,
+.admin-dashboard-layout .members-top-search,
+.admin-dashboard-layout .gallery-refresh-button,
+.admin-dashboard-layout .gallery-tabs,
+.admin-dashboard-layout .members-view-toggle {
+  border-color: #e3e7ef;
+}
+
+.admin-dashboard-layout .members-filters select,
+.admin-dashboard-layout .gallery-refresh-button,
+.admin-dashboard-layout .members-pagination button,
+.admin-dashboard-layout .members-view-toggle button,
+.admin-dashboard-layout .gallery-tabs button,
+.admin-dashboard-layout .gallery-upload-button,
+.admin-dashboard-layout .conversation-item,
+.admin-dashboard-layout .conversation-filters button,
+.admin-dashboard-layout .thread-reply-button {
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.admin-dashboard-layout .members-filters select:focus-visible,
+.admin-dashboard-layout .members-top-search:focus-within,
+.admin-dashboard-layout .gallery-top-search:focus-within,
+.admin-dashboard-layout .messages-global-search:focus-within,
+.admin-dashboard-layout .gallery-tabs button:focus-visible,
+.admin-dashboard-layout .gallery-upload-button:focus-visible,
+.admin-dashboard-layout .members-add-button:focus-visible,
+.admin-dashboard-layout .conversation-item:focus-visible {
+  outline: 3px solid rgba(98, 84, 217, 0.22);
+  outline-offset: 2px;
+}
+
+.admin-dashboard-layout .gallery-tabs {
+  background: #eef0f6;
+}
+
+.admin-dashboard-layout .gallery-tabs button.active {
+  color: #fff;
+}
+
+.admin-dashboard-layout .gallery-admin-card {
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-dashboard-layout .gallery-admin-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(30, 41, 59, 0.1);
+}
+
+.admin-dashboard-layout .gallery-image-preview {
+  height: auto;
+  aspect-ratio: 4 / 3;
+}
+
+.admin-dashboard-layout .gallery-image-preview {
+  background: #eef0f6;
+}
+
+.admin-dashboard-layout .gallery-card-footer p {
+  color: #202a3c;
+}
+
+.admin-dashboard-layout .messages-title-icon {
+  border-radius: 14px;
+  background: #efedff;
+  color: #6254d9;
+}
+
+.admin-dashboard-layout .messages-inbox {
+  min-height: max(620px, calc(100vh - 166px));
+  overflow: hidden;
+  box-shadow: 0 9px 28px rgba(30, 41, 59, 0.055);
+}
+
+.admin-dashboard-layout .messages-conversations {
+  border-color: #eceef4;
+  background: #fcfcfe;
+}
+
+.admin-dashboard-layout .conversations-heading > button,
+.admin-dashboard-layout .conversation-filters button.active {
+  background: #6254d9;
+  box-shadow: 0 5px 14px rgba(98, 84, 217, 0.16);
+}
+
+.admin-dashboard-layout .conversation-item.active {
+  border-color: #dedaf9;
+  background: #f5f3ff;
+}
+
+.admin-dashboard-layout .conversation-count,
+.admin-dashboard-layout .thread-reply-button {
+  color: #6254d9;
+}
+
+.admin-dashboard-layout .conversation-avatar,
+.admin-dashboard-layout .thread-message-avatar {
+  background: linear-gradient(135deg, #eeecff, #e5e9fb);
+  color: #594bc8;
+}
+
+.admin-dashboard-layout .messages-thread {
+  background: #fff;
+}
+
+.admin-dashboard-layout .thread-message-bubble {
+  border-color: #e9ebf2;
+  background: #f5f6fa;
+}
+
+.admin-dashboard-layout .thread-reply-button:hover {
+  border-color: #c9c2f5;
+  background: #f2f0ff;
+}
+
+.admin-dashboard-layout .gallery-refresh-button:hover,
+.admin-dashboard-layout .gallery-tabs button:not(.active):hover,
+.admin-dashboard-layout .members-view-toggle button:not(.active):hover,
+.admin-dashboard-layout .members-pagination button:not(.active):hover {
+  background: #f4f3ff;
+  color: #5143c3;
+}
+
+@media (max-width: 1150px) {
+  .admin-dashboard-layout .members-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1000px) {
+  .admin-dashboard-layout .admin-members-page,
+  .admin-dashboard-layout .admin-gallery-page,
+  .admin-dashboard-layout .admin-messages-page {
+    padding: 26px 22px 40px;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-dashboard-layout .admin-members-page,
+  .admin-dashboard-layout .admin-gallery-page,
+  .admin-dashboard-layout .admin-messages-page {
+    min-height: auto;
+    padding: 20px 16px 34px;
+  }
+
+  .admin-dashboard-layout .members-header,
+  .admin-dashboard-layout .gallery-page-header {
+    align-items: flex-start;
+  }
+
+  .admin-dashboard-layout .members-header h1,
+  .admin-dashboard-layout .gallery-page-header h1 {
+    font-size: 26px;
+  }
+
+  .admin-dashboard-layout .messages-page-header {
+    gap: 14px;
+  }
+
+  .admin-dashboard-layout .messages-title h1 {
+    font-size: 26px;
+  }
+
+  .admin-dashboard-layout .members-stat-grid,
+  .admin-dashboard-layout .gallery-stat-grid {
+    gap: 10px;
+  }
+
+  .admin-dashboard-layout .members-stat-card,
+  .admin-dashboard-layout .gallery-stat-card {
+    min-height: 88px;
+    padding: 13px;
+  }
+
+  .admin-dashboard-layout .members-list-section {
+    padding: 16px 14px;
+  }
+
+  .admin-dashboard-layout .messages-inbox {
+    min-height: 70vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-dashboard-layout .members-stat-card,
+  .admin-dashboard-layout .gallery-stat-card,
+  .admin-dashboard-layout .members-add-button,
+  .admin-dashboard-layout .gallery-upload-button,
+  .admin-dashboard-layout .gallery-tabs button.active,
+  .admin-dashboard-layout .members-pagination button.active,
+  .admin-dashboard-layout .member-item,
+  .admin-dashboard-layout .gallery-admin-card,
+  .admin-dashboard-layout .members-filters select,
+  .admin-dashboard-layout .gallery-refresh-button,
+  .admin-dashboard-layout .members-pagination button,
+  .admin-dashboard-layout .members-view-toggle button,
+  .admin-dashboard-layout .gallery-tabs button,
+  .admin-dashboard-layout .gallery-upload-button,
+  .admin-dashboard-layout .conversation-item,
+  .admin-dashboard-layout .conversation-filters button,
+  .admin-dashboard-layout .thread-reply-button {
+    transition: none;
+  }
+}
+
+.admin-dashboard-layout .admin-members-page {
+  color: #f7f7ff;
+  background:
+    radial-gradient(ellipse at 86% 0%, rgba(91, 33, 182, 0.18), transparent 34rem),
+    radial-gradient(ellipse at 0% 100%, rgba(49, 26, 113, 0.14), transparent 32rem),
+    #090b1d;
+}
+
+.admin-dashboard-layout .members-header {
+  margin-bottom: 20px;
+}
+
+.admin-dashboard-layout .members-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fbfaff;
+  font-size: clamp(24px, 2.4vw, 31px);
+  letter-spacing: -0.8px;
+}
+
+.admin-dashboard-layout .members-header-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid rgba(192, 132, 252, 0.2);
+  border-radius: 12px;
+  background: #281c4b;
+  color: #c084fc;
+  font-size: 19px;
+}
+
+.admin-dashboard-layout .members-header p {
+  color: #a4a8c0;
+}
+
+.admin-dashboard-layout .members-header-tools {
+  gap: 10px;
+}
+
+.admin-dashboard-layout .members-bell,
+.admin-dashboard-layout .members-profile {
+  border-color: #292d49;
+  background: #151831;
+  box-shadow: none;
+  color: #efedff;
+}
+
+.admin-dashboard-layout .members-bell {
+  position: relative;
+  border-radius: 12px;
+  color: #d3b9ff;
+}
+
+.admin-dashboard-layout .members-profile {
+  border-radius: 12px;
+}
+
+.admin-dashboard-layout .members-profile span {
+  background: linear-gradient(145deg, #6d28d9, #43308b);
+  color: #fff;
+}
+
+.admin-dashboard-layout .members-profile b {
+  color: #a5a9c0;
+}
+
+.admin-dashboard-layout .members-stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.admin-dashboard-layout .members-stat-card {
+  min-width: 0;
+  min-height: 84px;
+  gap: 12px;
+  border-color: #292d4b;
+  border-radius: 15px;
+  background: linear-gradient(130deg, #191c39, #14172e);
+  box-shadow: 0 8px 24px rgba(2, 4, 17, 0.18);
+}
+
+.admin-dashboard-layout .members-stat-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 13px;
+}
+
+.admin-dashboard-layout .members-stat-icon.purple {
+  background: #472080;
+  color: #d3a5ff;
+}
+
+.admin-dashboard-layout .members-stat-icon.blue {
+  background: #15336b;
+  color: #74a8ff;
+}
+
+.admin-dashboard-layout .members-stat-icon.orange {
+  background: #704614;
+  color: #ffd078;
+}
+
+.admin-dashboard-layout .members-stat-icon.violet {
+  background: #35305e;
+  color: #c4b5fd;
+}
+
+.admin-dashboard-layout .members-stat-card p {
+  color: #aeb2c7;
+  font-size: 11px;
+}
+
+.admin-dashboard-layout .members-stat-card strong {
+  color: #fbfaff;
+  font-size: 24px;
+}
+
+.admin-dashboard-layout .members-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-dashboard-layout .members-top-search {
+  width: auto;
+  min-width: 220px;
+  height: 42px;
+  flex: 1;
+  border-color: #423871;
+  border-radius: 11px;
+  background: #171a35;
+  box-shadow: none;
+  color: #aaa5c9;
+}
+
+.admin-dashboard-layout .members-top-search input {
+  color: #f3f1ff;
+}
+
+.admin-dashboard-layout .members-top-search input::placeholder {
+  color: #858ba6;
+}
+
+.admin-dashboard-layout .members-filters {
+  gap: 9px;
+}
+
+.admin-dashboard-layout .members-filters select {
+  min-width: 132px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #423871;
+  border-radius: 10px;
+  background: #171a35;
+  color: #e8e5f7;
+  color-scheme: dark;
+}
+
+.admin-dashboard-layout .members-view-toggle {
+  height: 42px;
+  border-color: #423871;
+  background: #171a35;
+}
+
+.admin-dashboard-layout .members-view-toggle button {
+  height: 34px;
+  color: #a4a8c0;
+}
+
+.admin-dashboard-layout .members-view-toggle button.active {
+  background: #4b277c;
+  color: #e3c9ff;
+}
+
+.admin-dashboard-layout .members-add-button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 16px;
+  border: 1px solid #8747db;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #7c2ce0, #6923c2);
+  box-shadow: 0 8px 18px rgba(104, 35, 194, 0.22);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.admin-dashboard-layout .members-add-button:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(110deg, #8b3cf0, #7430cf);
+}
+
+.admin-dashboard-layout .members-list-section {
+  padding: 15px 18px 17px;
+  border-color: #302b58;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 70% 0%, rgba(113, 67, 196, 0.07), transparent 24rem),
+    linear-gradient(145deg, #171a35, #12152b);
+  box-shadow: 0 10px 28px rgba(2, 4, 17, 0.2);
+}
+
+.admin-dashboard-layout .members-list-header {
+  min-height: 38px;
+  margin-bottom: 8px;
+}
+
+.admin-dashboard-layout .members-list-title span {
+  color: #c17dff;
+}
+
+.admin-dashboard-layout .members-list-title h2 {
+  color: #f4f2ff;
+  font-size: 14px;
+}
+
+.admin-dashboard-layout .members-table {
+  border: 1px solid #302b58;
+  border-radius: 12px;
+  background: #14172e;
+}
+
+.admin-dashboard-layout .members-table-head,
+.admin-dashboard-layout .member-item {
+  min-width: 790px;
+  grid-template-columns: 34px minmax(230px, 1.7fr) minmax(130px, 1fr) minmax(125px, 1fr) 100px 84px;
+  column-gap: 12px;
+}
+
+.admin-dashboard-layout .members-table-head {
+  min-height: 44px;
+  border-bottom-color: #302b58;
+  background: #1d1d3d;
+  color: #d9d7e9;
+  font-size: 11px;
+}
+
+.admin-dashboard-layout .member-item {
+  min-height: 72px;
+  padding: 8px 10px;
+  border-bottom-color: rgba(151, 145, 197, 0.13);
+  background: transparent;
+}
+
+.admin-dashboard-layout .member-item:hover {
+  background: rgba(138, 92, 207, 0.08);
+}
+
+.admin-dashboard-layout .member-index {
+  color: #a4a8c0;
+}
+
+.admin-dashboard-layout .member-identity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.admin-dashboard-layout .member-identity-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.admin-dashboard-layout .member-avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 2px solid #403565;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #302257, #20264d);
+  color: #d4b8ff;
+  box-shadow: none;
+}
+
+.admin-dashboard-layout .member-name {
+  overflow: hidden;
+  color: #f0effb;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-dashboard-layout .member-email,
+.admin-dashboard-layout .member-date {
+  min-width: 0;
+  overflow: hidden;
+  color: #a5aac0;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-dashboard-layout .member-role {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 5px 10px;
+  border: 1px solid rgba(106, 154, 255, 0.13);
+  background: #1c3765;
+  color: #a9cbff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-dashboard-layout .member-role[class*="core"],
+.admin-dashboard-layout .member-role[class*="president"],
+.admin-dashboard-layout .member-role[class*="vice"] {
+  border-color: rgba(189, 128, 255, 0.16);
+  background: #35205e;
+  color: #d5a9ff;
+}
+
+.admin-dashboard-layout .member-role[class*="advisor"] {
+  border-color: rgba(54, 211, 153, 0.14);
+  background: #123f3d;
+  color: #7de1bd;
+}
+
+.admin-dashboard-layout .member-role[class*="lead"] {
+  border-color: rgba(34, 211, 238, 0.14);
+  background: #12434f;
+  color: #79deec;
+}
+
+.admin-dashboard-layout .member-status {
+  padding: 5px 9px;
+  background: #123f35;
+  color: #65ddb2;
+}
+
+.admin-dashboard-layout .member-status i {
+  background: #4adea4;
+  box-shadow: 0 0 7px rgba(74, 222, 164, 0.55);
+}
+
+.admin-dashboard-layout .member-status.pending {
+  background: #493316;
+  color: #ffd078;
+}
+
+.admin-dashboard-layout .member-status.pending i {
+  background: #fbbf24;
+}
+
+.admin-dashboard-layout .member-item-actions {
+  gap: 6px;
+}
+
+.admin-dashboard-layout .member-item-actions button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #35345f;
+  border-radius: 9px;
+}
+
+.admin-dashboard-layout .member-edit-btn {
+  background: #202344 !important;
+  color: #c5b7ff;
+}
+
+.admin-dashboard-layout .member-delete-btn {
+  background: #40202f !important;
+  color: #ff8291;
+}
+
+.admin-dashboard-layout .members-table-grid {
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 10px;
+  border: 0;
+  background: transparent;
+}
+
+.admin-dashboard-layout .members-table-grid .member-item {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #302b58;
+  border-radius: 12px;
+  background: #171a35;
+}
+
+.admin-dashboard-layout .members-table-grid .member-identity {
+  grid-column: 1 / -1;
+}
+
+.admin-dashboard-layout .members-table-grid .member-role,
+.admin-dashboard-layout .members-table-grid .member-date,
+.admin-dashboard-layout .members-table-grid .member-status {
+  grid-column: 1;
+}
+
+.admin-dashboard-layout .members-table-grid .member-item-actions {
+  grid-column: 2;
+}
+
+.admin-dashboard-layout .members-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 12px;
+}
+
+.admin-dashboard-layout .members-pagination-info {
+  margin: 0;
+  color: #a5aac0;
+  font-size: 11px;
+  text-align: left;
+}
+
+.admin-dashboard-layout .members-pagination {
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
+}
+
+.admin-dashboard-layout .members-pagination button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-color: #35345f;
+  border-radius: 9px;
+  background: #1b1e39;
+  color: #d7d4e9;
+}
+
+.admin-dashboard-layout .members-pagination button.active {
+  border-color: #873de0;
+  background: linear-gradient(135deg, #8b35e8, #6825bd);
+  color: #fff;
+}
+
+.admin-dashboard-layout .members-pagination button:disabled {
+  opacity: 0.45;
+}
+
+.admin-dashboard-layout .members-empty {
+  padding: 30px 16px;
+  color: #a5aac0;
+}
+
+.admin-dashboard-layout .members-error {
+  margin-bottom: 16px;
+  border-color: rgba(248, 113, 113, 0.34);
+  border-radius: 12px;
+  background: rgba(127, 29, 29, 0.2);
+  color: #fecaca;
+}
+
+.admin-dashboard-layout .members-modal-overlay {
+  background: rgba(3, 4, 17, 0.76);
+}
+
+.admin-dashboard-layout .members-modal {
+  border-color: #39335f;
+  background: #171a35;
+  color: #f4f2ff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
+}
+
+.admin-dashboard-layout .members-modal-heading p,
+.admin-dashboard-layout .member-photo-field > small {
+  color: #a5aac0;
+}
+
+.admin-dashboard-layout .members-modal-heading > button {
+  background: #252846;
+  color: #d8d2ed;
+}
+
+.admin-dashboard-layout .members-form label,
+.admin-dashboard-layout .member-photo-label {
+  color: #d8d5e8;
+}
+
+.admin-dashboard-layout .members-form input,
+.admin-dashboard-layout .members-form textarea {
+  border-color: #3c3b62;
+  border-radius: 9px;
+  background: #101329;
+  color: #f4f2ff;
+}
+
+.admin-dashboard-layout .members-form input::placeholder,
+.admin-dashboard-layout .members-form textarea::placeholder {
+  color: #848aa5;
+}
+
+.admin-dashboard-layout .members-form input:focus,
+.admin-dashboard-layout .members-form textarea:focus {
+  border-color: #9b5de5;
+}
+
+.admin-dashboard-layout .member-photo-picker > img,
+.admin-dashboard-layout .member-photo-placeholder {
+  border-color: #3c3b62;
+  background: linear-gradient(135deg, #302257, #20264d);
+  color: #d4b8ff;
+}
+
+.admin-dashboard-layout .member-photo-select {
+  border-color: #49436e;
+  background: #222442;
+  color: #e0dcf1;
+}
+
+.admin-dashboard-layout .member-photo-remove {
+  color: #ff9aa7;
+}
+
+.admin-dashboard-layout .members-form-actions .cancel-member-btn {
+  background: #292c49;
+  color: #d8d5e8;
+}
+
+.admin-dashboard-layout .members-admin-loading {
+  color: #a7abc0;
+  background: #090b1d;
+}
+
+.admin-dashboard-layout .members-admin-loading span {
+  border-color: #30264f;
+  border-top-color: #a855f7;
+}
+
+@media (max-width: 900px) {
+  .admin-dashboard-layout .members-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-dashboard-layout .members-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-dashboard-layout .members-top-search {
+    width: 100%;
+    min-width: 0;
+    flex: auto;
+  }
+
+  .admin-dashboard-layout .members-filters {
+    width: 100%;
+  }
+
+  .admin-dashboard-layout .members-filters select {
+    flex: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .admin-dashboard-layout .admin-members-page {
+    min-height: auto;
+    padding: 20px 16px 34px;
+  }
+
+  .admin-dashboard-layout .members-header {
+    align-items: flex-start;
+    flex-direction: row;
+    gap: 14px;
+  }
+
+  .admin-dashboard-layout .members-header h1 {
+    font-size: 23px;
+  }
+
+  .admin-dashboard-layout .members-header-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  .admin-dashboard-layout .members-header-tools {
+    width: auto;
+  }
+
+  .admin-dashboard-layout .members-profile {
+    min-width: 42px;
+    width: 42px;
+    padding: 5px;
+  }
+
+  .admin-dashboard-layout .members-profile strong,
+  .admin-dashboard-layout .members-profile b {
+    display: none;
+  }
+
+  .admin-dashboard-layout .members-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .admin-dashboard-layout .members-stat-card {
+    min-height: 76px;
+    padding: 11px;
+  }
+
+  .admin-dashboard-layout .members-filters {
+    flex-wrap: wrap;
+  }
+
+  .admin-dashboard-layout .members-filters select {
+    min-width: 0;
+  }
+
+  .admin-dashboard-layout .members-add-button {
+    flex: 1;
+  }
+
+  .admin-dashboard-layout .members-list-section {
+    padding: 13px 11px;
+  }
+
+  .admin-dashboard-layout .members-table-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-dashboard-layout .members-pagination {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-dashboard-layout .members-header {
+    flex-direction: column;
+  }
+
+  .admin-dashboard-layout .members-header-tools {
+    align-self: flex-end;
+  }
+
+  .admin-dashboard-layout .members-filters select {
+    flex-basis: calc(50% - 5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-dashboard-layout .members-add-button,
+  .admin-dashboard-layout .members-pagination button {
+    transition: none;
+  }
+}
