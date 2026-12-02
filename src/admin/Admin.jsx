@@ -62,7 +62,7 @@ function Admin() {
         supabase
           .from("member_generations")
           .select("generation")
-          .order("generation", { ascending: false }),
+          .order("generation", { ascending: true }),
         supabase
           .from("member_generation_settings")
           .select("default_generation")
@@ -171,7 +171,7 @@ function Admin() {
         }
       });
       const generationCounts = [...generationYears]
-        .sort((first, second) => second - first)
+        .sort((first, second) => first - second)
         .map((year) => ({
           year,
           count: members.filter((member) => Number(member.generation || (

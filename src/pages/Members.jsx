@@ -91,11 +91,11 @@ function Members() {
           supabase
             .from("members")
             .select("*")
-            .order("created_at", { ascending: false }),
+            .order("id", { ascending: true }),
           supabase
             .from("member_generations")
             .select("generation")
-            .order("generation", { ascending: false }),
+            .order("generation", { ascending: true }),
           supabase
             .from("member_generation_settings")
             .select("default_generation")
@@ -130,7 +130,7 @@ function Members() {
 
         if (active) {
           const availableGenerations = [...years].sort(
-            (first, second) => Number(second) - Number(first)
+            (first, second) => Number(first) - Number(second)
           );
           const preferredGeneration = String(
             settingsResult.data?.default_generation || "2027"

@@ -62,7 +62,7 @@ function AdminMembers() {
         supabase
           .from("member_generations")
           .select("generation")
-          .order("generation", { ascending: false }),
+          .order("generation", { ascending: true }),
         supabase
           .from("member_generation_settings")
           .select("default_generation")
@@ -91,7 +91,7 @@ function AdminMembers() {
       });
 
       setMembers(loadedMembers);
-      setGenerations([...years].sort((first, second) => second - first));
+      setGenerations([...years].sort((first, second) => first - second));
       const loadedDefault = Number(settingsResult.data?.default_generation) || 2027;
       setDefaultGeneration(loadedDefault);
       setGenerationSchemaMissing(Boolean(generationResult.error || settingsResult.error));
