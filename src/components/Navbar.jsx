@@ -1,28 +1,93 @@
 
+import { useEffect, useState } from "react";
+import logo from "../assets/icons/webdev-club-logo.svg";
 import { Link, NavLink } from "react-router-dom";
 import "./Navbar.css";
 
 function Navbar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const navLinks = [
+    { name: "Home", path: "/" },
+    { name: "About", path: "/about" },
+    { name: "Members", path: "/members" },
+    { name: "Gallery", path: "/gallery" },
+    { name: "Contact", path: "/contact" },
+  ];
+
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
   return (
-    <header className="navbar">
+    <header className="site-navbar">
+      <div className="navbar-container">
+        <Link to="/" className="navbar-logo">
+          <img
+            src={logo}
+            alt="WebDev Club"
+            className="navbar-logo-image"
+          />
+        </Link>
 
-      <Link to="/" className="logo">
-        <span className="logo-icon">&lt;/&gt;</span>
-        WebDev<span>Club</span>
-      </Link>
+        <nav
+          id="mobile-navigation"
+          className={`navbar-menu ${menuOpen ? "menu-open" : ""}`}
+        >
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              end={link.path === "/"}
+              onClick={() => {
+                if (menuOpen) setMenuOpen(false);
+              }}
+              className={({ isActive }) =>
+                isActive ? "nav-link active" : "nav-link"
+              }
+            >
+              {link.name}
+            </NavLink>
+          ))}
 
-      <nav className="nav-links">
-        <NavLink to="/" end>Home</NavLink>
-        <NavLink to="/about">About</NavLink>
-        <NavLink to="/members">Members</NavLink>
-        <NavLink to="/gallery">Gallery</NavLink>
-        <NavLink to="/contact">Contact</NavLink>
-      </nav>
+          <Link
+            to="/contact"
+            className="mobile-join-btn"
+            onClick={() => setMenuOpen(false)}
+          >
+            Join Our Club
+            <span>↗</span>
+          </Link>
+        </nav>
 
-      <Link to="/contact" className="join-btn">
-        Join Our Club
-      </Link>
+        <Link to="/contact" className="navbar-cta">
+          Join Our Club
+          <span>↗</span>
+        </Link>
 
+        <button
+          type="button"
+          className={`navbar-toggle ${menuOpen ? "toggle-active" : ""}`}
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-navigation"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
     </header>
   );
 }
